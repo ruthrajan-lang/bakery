@@ -299,7 +299,7 @@ body.night #case .chart span{color:#efe4d8}body.night #case .masthead{border-col
 <script src="music.js"></script><script src="critters/critter-art.js"></script><script src="critters/critters.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const W = 640, H = 360, cv = $('c'), ctx = cv.getContext('2d');
+const W = 640, H = 360, cv = $('c'); let ctx = cv.getContext('2d');
 // backing resolution follows how big the scene really shows (the phone view zooms it with object-fit: cover)
 // the camera: the 640x360 scene is fitted into the part of the screen not covered by the task bar,
 // and the kitchen is drawn on out to the screen's edges (wall above, floor below, more counter to the sides)
@@ -1055,11 +1055,39 @@ function drawBubble(text, x, y) {
 // ---- night: after dark (or when the phone is in dark mode) the kitchen is lit by warm lamps ----
 const darkPref = matchMedia('(prefers-color-scheme: dark)');
 function isNight() { const m = S.night || 'auto'; if (m !== 'auto') return m === 'on'; const h = new Date().getHours(); return darkPref.matches || h >= 19 || h < 7; }
+// at night the characters are drawn on their own layer, shaded to the evening palette and lit by the lamp over the counter
+const LAMP = {x: 196, y: 74}, litC = document.createElement('canvas');
+function lit(fn) {
+  if (!night()) return fn();
+  const main = ctx, m = main.getTransform();
+  if (litC.width !== cv.width || litC.height !== cv.height) { litC.width = cv.width; litC.height = cv.height; }
+  const g = ctx = litC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, litC.width, litC.height); g.setTransform(m);
+  let r; try { r = fn(); } finally { ctx = main; }
+  g.save(); g.globalCompositeOperation = 'source-atop';
+  let gr = g.createRadialGradient(LAMP.x + 40, LAMP.y + 80, 30, LAMP.x + 40, LAMP.y + 80, 320);   // shade: dark plum away from the lamp
+  gr.addColorStop(0, 'rgba(40,28,66,.26)'); gr.addColorStop(.5, 'rgba(36,26,64,.5)'); gr.addColorStop(1, 'rgba(26,20,52,.68)');
+  g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
+  gr = g.createRadialGradient(LAMP.x, LAMP.y, 10, LAMP.x, LAMP.y, 260);   // warm lamplight falling from above
+  gr.addColorStop(0, 'rgba(255,196,120,.4)'); gr.addColorStop(.6, 'rgba(255,170,100,.14)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+  g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
+  gr = g.createLinearGradient(400, 0, 640, 0); gr.addColorStop(0, 'rgba(150,170,255,0)'); gr.addColorStop(1, 'rgba(150,170,255,.14)');   // cool moonlight from the window side
+  g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
+  g.restore();
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(litC, 0, 0); main.restore();
+  return r;
+}
+function drawLamp() {   // a little pendant lamp hanging over the counter
+  const {x, y} = LAMP;
+  line([[x, 0], [x, y - 18]], '#2a2230', 2);
+  const g = ctx.createRadialGradient(x, y + 4, 0, x, y + 4, 90); g.addColorStop(0, 'rgba(255,200,120,.38)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  ctx.fillStyle = g; ctx.fillRect(x - 90, y - 86, 180, 180);
+  shape('#e8a86a', () => { ctx.moveTo(x - 7, y - 18); ctx.lineTo(x + 7, y - 18); ctx.lineTo(x + 24, y + 2); ctx.quadraticCurveTo(x, y + 7, x - 24, y + 2); ctx.closePath(); }, CINK, 2.5);
+  ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.ellipse(x, y + 4, 9, 4, 0, 0, 7); ctx.fill();
+}
 function drawNight() {
   if (!night()) return;
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#e4dcef'; ctx.fillRect(CAM.x0 - 2, COUNTER_TOP - 140, CAM.vw + 4, CAM.vh + H);   // a touch of evening on the characters
-  ctx.globalCompositeOperation = 'screen';   // warm lamplight where Bingsu works, the oven's glow
-  for (const [x, y, r, a] of [[B.x, 175, 200, .22], [553, 315, 90, .28]]) {
+  ctx.save(); ctx.globalCompositeOperation = 'screen';   // warm lamplight where Bingsu works, the oven's glow
+  for (const [x, y, r, a] of [[LAMP.x, LAMP.y + 60, 190, .14], [553, 315, 90, .28]]) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,180,100,${a})`); g.addColorStop(1, 'rgba(255,180,100,0)'); ctx.fillStyle = g; fillView(); }
   ctx.restore();
 }
@@ -1072,8 +1100,9 @@ function draw(now, eff) {
   if (eff === 'distracted' && B.mood === 'sad') ctx.translate((Math.random() - .5)*4, (Math.random() - .5)*4);
   const st = stageOf(J());
   drawScene(now, eff, st);
-  const y = drawBaker(now, st);
-  drawCounter(); drawOven(now, eff, st); drawProp(st, now); drawArms(now, st, y);
+  if (night()) drawLamp();
+  const y = lit(() => drawBaker(now, st));
+  drawCounter(); drawOven(now, eff, st); drawProp(st, now); lit(() => drawArms(now, st, y));
   for (const p of parts) {
     const k = p.life/p.max; ctx.globalAlpha = 1 - k; ctx.fillStyle = p.color; ctx.beginPath();
     if (p.heart) { const r = p.r*(1 + k*.4); ctx.save(); ctx.translate(p.x, p.y); ctx.beginPath(); ctx.moveTo(0, r*.9); ctx.bezierCurveTo(-r*1.4, -r*.2, -r*.6, -r*1.2, 0, -r*.35); ctx.bezierCurveTo(r*.6, -r*1.2, r*1.4, -r*.2, 0, r*.9); ctx.fill(); ctx.restore(); }
@@ -2128,7 +2157,7 @@ function drawVisitor(now) {
     if (V.x < sceneView().x0 - 120) { VIS = null; return; } }
   // drawn straight into the scene as vector shapes: crisp at any screen size
   const feet = 372;   // feet just below the frame: standing right at the counter, head above it
-  critter(V.c).draw(ctx, A, at, dt, V.x, feet, VIS_H*.86, dir);
+  lit(() => critter(V.c).draw(ctx, A, at, dt, V.x, feet, VIS_H*.86, dir));
   V.hit = [V.x - 60, feet - VIS_H, V.x + 60, feet];
   if (V.state === 'story') drawStoryBubble(V, feet);
   if (V.chat && V.chat.t > 0 && V.state === 'wait') { ctx.save(); ctx.globalAlpha = Math.min(1, V.chat.t*3, (4.5 - V.chat.t)*6); bubble(V.chat.text, V.x + 70, feet - VIS_H*.95, V.x + 10, false, '#d98f2f'); ctx.restore(); }
