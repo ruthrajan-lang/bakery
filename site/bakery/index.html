@@ -1065,12 +1065,12 @@ function lit(fn) {
   let r; try { r = fn(); } finally { ctx = main; }
   g.save(); g.globalCompositeOperation = 'source-atop';
   let gr = g.createRadialGradient(LAMP.x + 40, LAMP.y + 80, 30, LAMP.x + 40, LAMP.y + 80, 320);   // shade: dark plum away from the lamp
-  gr.addColorStop(0, 'rgba(40,28,66,.26)'); gr.addColorStop(.5, 'rgba(36,26,64,.5)'); gr.addColorStop(1, 'rgba(26,20,52,.68)');
+  gr.addColorStop(0, 'rgba(70,36,50,.2)'); gr.addColorStop(.5, 'rgba(52,30,60,.46)'); gr.addColorStop(1, 'rgba(30,20,50,.66)');
   g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
-  gr = g.createRadialGradient(LAMP.x, LAMP.y, 10, LAMP.x, LAMP.y, 260);   // warm lamplight falling from above
-  gr.addColorStop(0, 'rgba(255,196,120,.4)'); gr.addColorStop(.6, 'rgba(255,170,100,.14)'); gr.addColorStop(1, 'rgba(255,170,100,0)');
+  gr = g.createRadialGradient(LAMP.x, LAMP.y, 10, LAMP.x, LAMP.y, 340);   // warm lamplight falling from above
+  gr.addColorStop(0, 'rgba(255,184,96,.55)'); gr.addColorStop(.55, 'rgba(255,156,76,.24)'); gr.addColorStop(1, 'rgba(255,150,70,0)');
   g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
-  gr = g.createLinearGradient(400, 0, 640, 0); gr.addColorStop(0, 'rgba(150,170,255,0)'); gr.addColorStop(1, 'rgba(150,170,255,.14)');   // cool moonlight from the window side
+  gr = g.createLinearGradient(400, 0, 640, 0); gr.addColorStop(0, 'rgba(150,170,255,0)'); gr.addColorStop(1, 'rgba(150,170,255,.06)');   // cool moonlight from the window side
   g.fillStyle = gr; g.fillRect(-2000, -2000, 5000, 5000);
   g.restore();
   main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.drawImage(litC, 0, 0); main.restore();
@@ -1079,7 +1079,7 @@ function lit(fn) {
 function drawLamp() {   // a little pendant lamp hanging over the counter
   const {x, y} = LAMP;
   line([[x, 0], [x, y - 18]], '#2a2230', 2);
-  const g = ctx.createRadialGradient(x, y + 4, 0, x, y + 4, 90); g.addColorStop(0, 'rgba(255,200,120,.38)'); g.addColorStop(1, 'rgba(255,200,120,0)');
+  const g = ctx.createRadialGradient(x, y + 4, 0, x, y + 4, 90); g.addColorStop(0, 'rgba(255,190,100,.5)'); g.addColorStop(1, 'rgba(255,190,100,0)');
   ctx.fillStyle = g; ctx.fillRect(x - 90, y - 86, 180, 180);
   shape('#e8a86a', () => { ctx.moveTo(x - 7, y - 18); ctx.lineTo(x + 7, y - 18); ctx.lineTo(x + 24, y + 2); ctx.quadraticCurveTo(x, y + 7, x - 24, y + 2); ctx.closePath(); }, CINK, 2.5);
   ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.ellipse(x, y + 4, 9, 4, 0, 0, 7); ctx.fill();
@@ -1087,7 +1087,7 @@ function drawLamp() {   // a little pendant lamp hanging over the counter
 function drawNight() {
   if (!night()) return;
   ctx.save(); ctx.globalCompositeOperation = 'screen';   // warm lamplight where Bingsu works, the oven's glow
-  for (const [x, y, r, a] of [[LAMP.x, LAMP.y + 60, 190, .14], [553, 315, 90, .28]]) {
+  for (const [x, y, r, a] of [[LAMP.x + 40, LAMP.y + 70, 260, .22], [553, 315, 90, .3]]) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,180,100,${a})`); g.addColorStop(1, 'rgba(255,180,100,0)'); ctx.fillStyle = g; fillView(); }
   ctx.restore();
 }
