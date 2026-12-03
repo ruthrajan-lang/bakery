@@ -1258,6 +1258,7 @@ function draw(now, eff) {
   drawScene(now, eff, st);
   { const v = sceneView(); line([[v.x0 - 4, 6], [v.x1 + 4, 6]], '#c99a6b', 4); }   // the order rail across the top, behind plants and decorations (tickets hang in front)
   drawThemeBack(now);
+  drawDecor(now, true);
   if (night()) drawLamp();
   const y = lit(() => drawBaker(now, st));
   drawCounter(); drawOven(now, eff, st); drawProp(st, now); lit(() => drawArms(now, st, y));
@@ -1283,7 +1284,7 @@ function draw(now, eff) {
     ctx.fillStyle = `rgba(235,45,55,${.34*k})`; fillView();
     if (B.bubble) drawBubble(B.bubble, B.x + 66, B.y0 - 70);
   }
-  drawDecor(now);
+  drawDecor(now, false);
   drawOrders(now);
   drawTask();
   drawSign();
@@ -2089,12 +2090,11 @@ const SHOP = {
   decor: [
     {id:'rack', name:'Utensil rack', art:'decor/utensil_rack', cost:20, at:[86, 134, 150]}, {id:'shelves', name:'Plant shelves', art:'decor/plant_shelves', cost:55, at:[554, 159, 164]},
     {id:'flourjar', name:'Flour jar & rolling pin', art:'decor/flour_jar', cost:20, at:[50, 245, 84]},
-    {id:'cwindow', name:'Curtained window', art:'decor/curtained_window', cost:60, at:[222, 188, 70]}, {id:'books', name:'Cookbook shelf', art:'decor/cookbook_shelf', cost:35, at:[212, 116, 76]},
+    {id:'cwindow', name:'Window curtains', desc:'Pink curtains for the window', art:'decor/curtained_window', cost:60, at:[222, 188, 70], curtains:true}, {id:'books', name:'Cookbook shelf', art:'decor/cookbook_shelf', cost:35, at:[212, 116, 76]},
     {id:'clock', name:'Wall clock', art:'decor/wall_clock', cost:25, at:[420, 112, 44]}, {id:'picture', name:'Cake painting', art:'decor/framed_cake_picture', cost:40, at:[420, 186, 50]},
     {id:'lights', name:'Fairy lights', art:'decor/fairy_lights', cost:50, at:[318, 96, 190]}, {id:'tulips', name:'Tulips', art:'decor/tulip_vase', cost:20, at:[497, 226, 56]},
     {id:'radio', name:'Little radio', art:'decor/small_radio', cost:35, at:[196, 238, 46]}, {id:'fruit', name:'Fruit bowl', art:'decor/fruit_bowl', cost:25, at:[124, 237, 52]},
-    {id:'plant', name:'Monstera', art:'decor/potted_monstera', cost:30, at:[30, 360, 62]}, {id:'chalk', name:'Chalkboard menu', art:'decor/chalkboard_menu', cost:30, at:[96, 360, 50]},
-    {id:'catbed', name:'Cat bed', art:'decor/cat_bed', cost:45, at:[196, 360, 76]}],
+    {id:'plant', name:'Monstera', art:'decor/potted_monstera', cost:30, at:[30, 360, 62]}, {id:'chalk', name:'Chalkboard menu', art:'decor/chalkboard_menu', cost:30, at:[418, 360, 50]}],
   outfit: [
     {id:'red_beret', name:'Red beret', art:'outfit/red_beret', cost:40, slot:'head'}, {id:'strawberry_hat', name:'Strawberry hat', art:'outfit/strawberry_hat', cost:50, slot:'head'},
     {id:'flower_crown', name:'Flower crown', art:'outfit/flower_crown', cost:45, slot:'head'}, {id:'round_glasses', name:'Round glasses', art:'outfit/round_glasses', cost:35, slot:'face'},
@@ -2119,8 +2119,24 @@ function buy(id) {
   S.equip[id] = true; coinSound(); save(); return true;
 }
 // decorations + outfit pieces drawn in the scene
-function drawDecor(now) {
-  const items = [...SHOP.decor, ...Object.values(GIFTS)].filter(it => equipped(it.id));
+function drawCurtains() {   // curtains, a rod and a scalloped valance on the classic window
+  if (theme() === 'japan') return;
+  const {x, y, w, h} = WIN, top = y - 10, bot = y + h + 4, ink = CINK;
+  line([[x - 22, top], [x + w + 22, top]], '#c99a6b', 4); for (const ex of [x - 24, x + w + 24]) shape('#e9b98a', ell(ex, top, 4.5, 4.5), ink, 1.8);
+  for (const s of [-1, 1]) {   // left (s=-1) and right curtains, gathered by a tie-back
+    const ox = s < 0 ? x - 14 : x + w + 14, inn = s < 0 ? x + 30 : x + w - 30, ty = y + h*.62;
+    const path = () => { ctx.moveTo(ox, top); ctx.lineTo(inn, top); ctx.quadraticCurveTo(inn - s*4, y + h*.4, ox - s*16, ty); ctx.quadraticCurveTo(ox - s*12, ty + 20, inn - s*8, bot); ctx.lineTo(ox - s*2, bot); ctx.quadraticCurveTo(ox + s*4, ty, ox, top); ctx.closePath(); };
+    shape('#f7c1cc', path, ink, 2.2);
+    ctx.save(); ctx.beginPath(); path(); ctx.clip(); ctx.strokeStyle = 'rgba(214,120,145,.45)'; ctx.lineWidth = 1.4;
+    for (const k of [.3, .6]) { const fx = ox + (inn - ox)*k; ctx.beginPath(); ctx.moveTo(fx, top + 2); ctx.quadraticCurveTo(fx - s*6, y + h*.4, ox - s*14 + (inn - ox)*k*.2, ty); ctx.quadraticCurveTo(ox + (inn - ox)*k*.6, ty + 24, ox + (inn - ox)*k*.9, bot); ctx.stroke(); }
+    ctx.restore();
+    shape('#e8899f', rr(ox - s*16 - 7, ty - 4, 14, 8, 4), ink, 1.8); }   // tie-back
+  shape('#f7c1cc', () => { ctx.moveTo(x - 16, top - 2); ctx.lineTo(x + w + 16, top - 2); const n = 7, sw = (w + 32)/n; ctx.lineTo(x + w + 16, top + 10);
+    for (let i = n - 1; i >= 0; i--) { const cx = x - 16 + sw*(i + .5); ctx.quadraticCurveTo(cx + sw*.5, top + 10, cx, top + 17); ctx.quadraticCurveTo(cx - sw*.5, top + 10, x - 16 + sw*i, top + 10); } ctx.closePath(); }, ink, 2);
+}
+function drawDecor(now, wall) {   // wall=true: things on the wall (drawn behind Bingsu); otherwise counter and floor things, in front
+  const items = [...SHOP.decor, ...Object.values(GIFTS)].filter(it => equipped(it.id) && (it.curtains ? wall : wall ? it.at && it.at[1] < COUNTER_TOP : !(it.at && it.at[1] < COUNTER_TOP) || !SHOP.decor.includes(it)));
+  if (wall) { for (const it of items) { if (it.curtains) { drawCurtains(); continue; } const im = it.art && art(it.art); if (ok(im)) { const [x, y, w] = it.at, h = w*im.naturalHeight/im.naturalWidth; ctx.drawImage(im, x - w/2, y - h, w, h); } } return; }
   items.sort((a, b) => (a.id === 'rug' ? -1 : 0) - (b.id === 'rug' ? -1 : 0));
   for (const it of items) {
     const im = it.art && art(it.art);
