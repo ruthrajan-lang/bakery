@@ -791,10 +791,11 @@ function drawItem(r, x, y, s = 1, burnt = 0, o = {}) {
 // ---- kitchen background (your art, 1672x941 source scaled to the 640x360 scene) ----
 const KITCHEN = new Image(); KITCHEN.src = 'kitchen.webp';
 // the kitchen picture for the current theme: Japan repaints the cabinets in cerise and indigo, and the wall in plaster and shoji
-const KIMG = () => theme() === 'japan' && themeKitchen() || KITCHEN;
+const KIMG = () => themeKitchen(theme() === 'japan' ? 'japan' : 'classic') || KITCHEN;
 const DOOR2 = [38, .6, .93];   // the second cupboard colour (was green in the picture): cream
-function themeKitchen() {
-  if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null; if (themeKitchen.c) return themeKitchen.c;
+function themeKitchen(mode = 'japan') {   // classic: only the counter body turns cream; japan: the whole room
+  const ck = mode === 'japan' ? 'c' : 'c_' + mode, JP = mode === 'japan';
+  if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null; if (themeKitchen[ck]) return themeKitchen[ck];
   const c = document.createElement('canvas'), w = c.width = KITCHEN.naturalWidth, h = c.height = KITCHEN.naturalHeight, g = c.getContext('2d');
   g.drawImage(KITCHEN, 0, 0); const im = g.getImageData(0, 0, w, h), d = im.data, ky = h/H, wallY = COUNTER_TOP*ky, beam = 125*ky;
   const hsl2rgb = (H2, S2, L2) => { const a = S2*Math.min(L2, 1 - L2), f = n => { const k = (n + H2/30) % 12; return 255*(L2 - a*Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
@@ -811,7 +812,7 @@ function themeKitchen() {
     for (const n of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < WY - 1 ? q + w : -1]) if (n >= 0 && !mask[n] && cd(n*4) < 48) { mask[n] = 1; st.push(n); } }
   for (let y = 0; y < WY; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (mask[q] !== 1) continue;
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= WY || xx < 0 || xx >= w) continue; const n = yy*w + xx; if (!mask[n]) mask[n] = 2; } }
-  for (let y = 0; y < WY; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (!mask[q]) continue; const i = q*4, p = wall(x, y);
+  if (JP) for (let y = 0; y < WY; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (!mask[q]) continue; const i = q*4, p = wall(x, y);
     const a = mask[q] === 1 ? 0 : Math.min(1, cd(i)/430);   // edge pixels: how much outline ink is mixed in
     if (mask[q] === 2 && (d[i] + d[i + 1] + d[i + 2])/3 > 232 && cd(i) > 60) continue;   // a light neighbour that isn't plaster: leave it
     for (let j = 0; j < 3; j++) d[i + j] = p[j]*(1 - a) + [93, 70, 58][j]*a; }
@@ -840,12 +841,13 @@ function themeKitchen() {
     const wPink = pinkW(Hh, S2, L), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
     const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
     let o = null, k = 0;
+    if (!JP) { if (wPink > 0 && wPink >= wGreen && isFrame(labAt(x, y))) { o = hsl2rgb(36, .75*Math.min(1, S2/.6), Math.min(.95, L*1.07)); kw[q] = wPink; for (let j = 0; j < 3; j++) d[i + j] = o[j]*wPink + d[i + j]*(1 - wPink); } continue; }   // classic: cream counter body
     if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; kt[q] = 1; }        // green → soft indigo
     else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → wood like the knobs
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
   // 2b) the blue fronts: un-mix each edge pixel into "green + its neighbour" (outline ink, cream, oven glass) and swap only the green share, so edges stay crisp
-  { const G = [212, 226, 188], T = hsl2rgb(...(themeKitchen.door2 || DOOR2)), PAL = [[78, 52, 40], [250, 242, 220], [170, 122, 90]], seed = new Uint8Array(w*h);
+  if (JP) { const G = [212, 226, 188], T = hsl2rgb(...(themeKitchen.door2 || DOOR2)), PAL = [[78, 52, 40], [250, 242, 220], [170, 122, 90]], seed = new Uint8Array(w*h);
     for (let q = (WY - 40)*w; q < w*h; q++) if (kt[q] === 1 && kw[q] > .85) seed[q] = 1;
     for (let y = WY - 37; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
       let near = seed[q]; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (seed[q + dy*w + dx]) { near = 1; break; } if (!near) continue;
@@ -857,14 +859,14 @@ function themeKitchen() {
   // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
   for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kt[q] === 1 || (y < WY && mask[q])) continue;
     const [Ho, So, Lo] = hsl2(orig, i);
-    if (So > .08 && Lo > .45 && Ho > 38 && Ho < 140) { let g1 = false; for (let dy = -3; dy <= 3 && !g1; dy++) for (let dx = -3; dx <= 3; dx++) if (kt[q + dy*w + dx] === 1 && kw[q + dy*w + dx] > .6) { g1 = true; break; }
+    if (JP && So > .08 && Lo > .45 && Ho > 38 && Ho < 140) { let g1 = false; for (let dy = -3; dy <= 3 && !g1; dy++) for (let dx = -3; dx <= 3; dx++) if (kt[q + dy*w + dx] === 1 && kw[q + dy*w + dx] > .6) { g1 = true; break; }
       if (g1) { const o = hsl2rgb(...(themeKitchen.door2 || DOOR2)); for (let j = 0; j < 3; j++) d[i + j] = o[j]; continue; } }   // pale yellow-green specks between the indigo and its outline
     if (kw[q] > .5) continue; const L = Lo; if (L < .62) continue;
     let best = -1, bk = .85; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = q + dy*w + dx; if (n >= 0 && n < kw.length && kw[n] > bk) { bk = kw[n]; best = n; } }
     if (best < 0) continue; const nb = best*4, LN = (Math.max(orig[nb], orig[nb + 1], orig[nb + 2]) + Math.min(orig[nb], orig[nb + 1], orig[nb + 2]))/510;
     if (Math.abs(L - LN) > .14) continue;   // only near-matching pale fringes, never a different part (like the cream oven panel)
     for (let j = 0; j < 3; j++) d[i + j] = d[nb + j]; }
-  g.putImageData(im, 0, 0); return themeKitchen.c = c;
+  g.putImageData(im, 0, 0); return themeKitchen[ck] = c;
 }
 const KS = 640/1672, COUNTER_TOP = 222;   // scene y where the counter's back edge starts
 function cedarFloor() {   // Japan theme: cedar floorboards below the counter, staggered joints and a soft grain
@@ -879,12 +881,42 @@ function cedarFloor() {   // Japan theme: cedar floorboards below the counter, s
       ctx.fillStyle = '#a8794f'; ctx.fillRect(bx, y, 1.2, bh); }
     ctx.fillStyle = '#a8794f'; ctx.fillRect(x0, y + bh - 1.2, x1 - x0, 1.2); }
 }
+const flSpan = () => ({x0: Math.floor(CAM.x0) - 2, x1: CAM.x0 + CAM.vw + 2, y0: H - 1, y1: CAM.y0 + CAM.vh + 2});
+const flRect = (c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+const FLOORS = {   // floors below the counter (seen on tall screens); pick one per theme in the shop
+  terracotta: {name:'Terracotta', sw:'#e7a27f', draw() { const {x0, x1, y0, y1} = flSpan(), r = 10, hw = r*Math.sqrt(3); flRect('#f3e2cf', x0, y0, x1 - x0, y1 - y0);
+    for (let row = 0, y = y0; y < y1 + r; row++, y += r*1.5) for (let x = Math.floor(x0/hw)*hw - (row % 2)*hw/2; x < x1 + hw; x += hw) {
+      ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI/6 + i*Math.PI/3; ctx.lineTo(x + Math.cos(a)*(r - 1), y + Math.sin(a)*(r - 1)); } ctx.closePath();
+      ctx.fillStyle = ['#e7a27f', '#df9673', '#eaab89'][((row + Math.round(x/hw)) % 3 + 3) % 3]; ctx.fill(); } }},
+  honey: {name:'Honey planks', sw:'#efc48f', draw() { const {x0, x1, y0, y1} = flSpan(), T = ['#efc48f', '#e8bb84', '#f2cb98', '#e5b67e'];
+    for (let r = 0, y = y0; y < y1; r++, y += 12) { for (let bx = x0 - (r*41) % 110, k = 0; bx < x1; bx += 110, k++) { flRect(T[(k + r*3) % 4], bx, y, 110, 12); flRect('#c9925c', bx, y, 1.2, 12);
+      ctx.strokeStyle = 'rgba(170,115,70,.25)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(bx + 8, y + 5); ctx.bezierCurveTo(bx + 40, y + 3.5, bx + 70, y + 7, bx + 100, y + 5); ctx.stroke(); }
+      flRect('#c9925c', x0, y + 10.8, x1 - x0, 1.2); } }},
+  checks: {name:'Pink checks', sw:'conic-gradient(#f7c6c4 25%,#fff3e3 0 50%,#f7c6c4 0 75%,#fff3e3 0)', draw() { const {x0, x1, y0, y1} = flSpan(), q = 16;
+    for (let y = y0, r = 0; y < y1; y += q, r++) for (let x = Math.floor(x0/q)*q; x < x1; x += q) flRect(((x/q + r) % 2 + 2) % 2 ? '#f7c6c4' : '#fff3e3', x, y, q, q); }},
+  diamonds: {name:'Butter diamonds', sw:'#f8dc9c', draw() { const {x0, x1, y0, y1} = flSpan(), d = 11; flRect('#fff3e3', x0, y0, x1 - x0, y1 - y0);
+    for (let y = y0, r = 0; y < y1 + d; y += d, r++) for (let x = Math.floor(x0/(2*d))*2*d + (r % 2)*d; x < x1 + 2*d; x += 2*d) {
+      ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.fillStyle = r % 2 ? '#f8dc9c' : '#fff3e3'; ctx.fill(); } }},
+  terrazzo: {name:'Terrazzo', sw:'radial-gradient(circle at 30% 30%,#2bb5b0 2px,transparent 3px),radial-gradient(circle at 70% 60%,#f2b134 2px,transparent 3px),radial-gradient(circle at 40% 75%,#f0622d 1.5px,transparent 2.5px),#fdfbf7', draw() {
+    const {x0, x1, y0, y1} = flSpan(), cs = 9, C = ['#2bb5b0', '#f2b134', '#f2b134', '#f0622d', '#38363a'];   // sparse angular chips: mostly tiny, a few bigger
+    flRect('#fdfbf7', x0, y0, x1 - x0, y1 - y0);
+    const hash = (i, j, k) => { let h = (i*374761393 + j*668265263 + k*2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0)/4294967296; };
+    for (let j = Math.floor((y0 - y0)/cs) - 1; j*cs < y1 - y0 + cs; j++) for (let i = Math.floor(x0/cs) - 1; i*cs < x1 + cs; i++) {
+      if (hash(i, j, 1) > .3) continue;
+      const big = hash(i, j, 2), r = big > .93 ? 2.6 + big*1.6 : .7 + hash(i, j, 3)*1.5, cx = i*cs + hash(i, j, 4)*cs, cy = y0 + j*cs + hash(i, j, 5)*cs, n = 3 + Math.floor(hash(i, j, 6)*3), a0 = hash(i, j, 7)*7;
+      ctx.beginPath(); for (let k = 0; k < n; k++) { const a = a0 + k*Math.PI*2/n + (hash(i, j, 10 + k) - .5)*.9, rr2 = r*(.65 + hash(i, j, 20 + k)*.5); ctx.lineTo(cx + Math.cos(a)*rr2*1.3, cy + Math.sin(a)*rr2); }
+      ctx.closePath(); ctx.fillStyle = C[Math.floor(hash(i, j, 8)*C.length)]; ctx.fill(); } }},
+  cedar: {name:'Cedar boards', sw:'#d4a677', draw: () => cedarFloor()},
+  plain: {name:'Plain', sw:'#f3c08f', draw: null},
+};
+const floorOf = (t = theme()) => (S.floors || {})[t] || (t === 'japan' ? 'cedar' : 'terracotta');
 function drawExtension(src) {   // wall, floor and more counter beyond the 640x360 kitchen
   const sc = src.width/W, g2 = src.getContext ? src.getContext('2d') : null;
   const px = (x, y) => { if (!drawExtension.cache || drawExtension.cache.src !== src) { const c = document.createElement('canvas'); c.width = W; c.height = H; const cc = c.getContext('2d'); cc.drawImage(src, 0, 0, W, H); drawExtension.cache = {src, cc}; }
     const d = drawExtension.cache.cc.getImageData(x, y, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
   if (CAM.y0 < 0) { ctx.fillStyle = px(W/2, 4); ctx.fillRect(CAM.x0 - 2, CAM.y0 - 2, CAM.vw + 4, -CAM.y0 + 3); }
-  if (CAM.y0 + CAM.vh > H && theme() === 'japan') { cedarFloor(); if (night()) { ctx.fillStyle = 'rgba(52,38,78,.6)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3); } ctx.fillStyle = 'rgba(93,80,73,.16)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, 7); }
+  const fl = FLOORS[floorOf()];
+  if (CAM.y0 + CAM.vh > H && fl && fl.draw) { ctx.save(); ctx.beginPath(); ctx.rect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3); ctx.clip(); fl.draw(); ctx.restore(); if (night()) { ctx.fillStyle = 'rgba(52,38,78,.6)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3); } ctx.fillStyle = 'rgba(93,80,73,.16)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, 7); }
   else if (CAM.y0 + CAM.vh > H) { ctx.fillStyle = px(W*.4, H - 3); ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3);   // floor
     ctx.fillStyle = 'rgba(93,80,73,.1)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, 6); }
   const slice = (sx0, sx1, dx) => ctx.drawImage(src, sx0*sc, 0, (sx1 - sx0)*sc, src.height, dx, 0, sx1 - sx0, H);
@@ -1980,8 +2012,28 @@ function drawPetals(now) {   // a few petals drifting down through the shop
     ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-6, 2, -5, -5, -1.5, -6); ctx.lineTo(0, -4.2); ctx.lineTo(1.5, -6); ctx.bezierCurveTo(5, -5, 6, 2, 0, 6);   // a notched petal
     ctx.fillStyle = SAKURA; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = SAKURA_D; ctx.stroke(); ctx.restore(); }
 }
+function drawDayWindow(now) {   // classic kitchen by day: a window with sky, sun, drifting clouds and a little pot plant
+  const wx = 508, wy = 46, ww = 104, wh = 112;
+  let g = ctx.createLinearGradient(0, wy + wh, 0, COUNTER_TOP); g.addColorStop(0, 'rgba(255,236,170,.22)'); g.addColorStop(1, 'rgba(255,236,170,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx + ww, wy + wh); ctx.lineTo(wx + ww - 30, COUNTER_TOP); ctx.lineTo(wx - 40, COUNTER_TOP); ctx.fill();   // sunlight on the wall
+  ctx.save(); ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, 10); ctx.clip();
+  g = ctx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#9fd3f5'); g.addColorStop(1, '#dff1fb'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
+  const sx = wx + ww*.3, sy = wy + wh*.28; g = ctx.createRadialGradient(sx, sy, 6, sx, sy, 36); g.addColorStop(0, 'rgba(255,244,190,.9)'); g.addColorStop(1, 'rgba(255,244,190,0)'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
+  ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(sx, sy, 11, 0, 7); ctx.fill();
+  for (const [ox, oy, sc, sp] of [[0, .22, 1, 1], [70, .5, .8, .7], [130, .36, .65, .55]]) {   // clouds drift past
+    const cx = wx - 30 + ((now/1000*6*sp + ox) % (ww + 60)), cy = wy + wh*oy;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (const [a, b, r] of [[0, 0, 9], [10, -5, 11], [21, 0, 9], [10, 3, 9]]) { ctx.moveTo(cx + a*sc + r*sc, cy + b*sc); ctx.arc(cx + a*sc, cy + b*sc, r*sc, 0, 7); } ctx.fill(); }
+  ctx.fillStyle = '#c9e4b8'; ctx.beginPath(); ctx.ellipse(wx + 20, wy + wh + 8, 60, 26, 0, 0, 7); ctx.fill();   // a soft hill
+  ctx.fillStyle = '#b5d9a6'; ctx.beginPath(); ctx.ellipse(wx + 92, wy + wh + 12, 52, 24, 0, 0, 7); ctx.fill();
+  ctx.restore();
+  shape(null, rr(wx, wy, ww, wh, 10), CINK, 4); line([[wx + ww/2, wy], [wx + ww/2, wy + wh]], CINK, 3); line([[wx, wy + wh*.5], [wx + ww, wy + wh*.5]], CINK, 3);
+  shape('#f3d3ae', rr(wx - 8, wy + wh - 2, ww + 16, 9, 4), CINK, 2.5);   // sill
+  const px = wx + ww - 22, py = wy + wh - 2;   // a little pot plant on the sill
+  for (const [a, l] of [[-.5, 16], [0, 20], [.55, 15]]) shape('#9ccf8f', () => { ctx.save(); ctx.translate(px, py - 12); ctx.rotate(a); ctx.ellipse(0, -l/2, 4.5, l/2, 0, 0, 7); ctx.restore(); }, CINK, 1.8);
+  shape('#e8957a', () => { ctx.moveTo(px - 9, py - 14); ctx.lineTo(px + 9, py - 14); ctx.lineTo(px + 7, py); ctx.lineTo(px - 7, py); ctx.closePath(); }, CINK, 2);
+}
 function drawThemeBack(now) {   // the theme's things on the wall, behind Bingsu
-  if (theme() !== 'japan') return;
+  if (theme() !== 'japan') { if (!night()) drawDayWindow(now); return; }
   const nt = night(); if (!nt) drawJapanWindow(now, false);
   const fn = () => { drawNoren(now); drawBranch(now); }; nt ? lit(fn) : fn();
   drawLanterns(now, nt);
@@ -2208,6 +2260,8 @@ function shopHTML() {
     <b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab;font-size:20px;color:#5d5049"><i class="ph-duotone ph-${k === 'japan' ? 'flower' : 'storefront'}"></i></span><b>${v.name}</b><small>${v.desc}</small>
         ${own ? `<button data-themepick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button>` : `<button data-buytheme="${k}" ${S.coins < v.cost ? 'disabled' : ''}>🪙 ${v.cost}</button>`}</div>`; }).join('')}</div>
+    <b>Floor</b> <small class="sub">free · for the ${THEMES[theme()].name || theme()} kitchen · shows on taller screens</small><div class="shopg">${Object.entries(FLOORS).map(([k, v]) => { const on = floorOf() === k;
+      return `<div class="shopc own"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${v.sw};background-size:12px 12px;border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><button data-floorpick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button></div>`; }).join('')}</div>
     <b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
     <b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
     <b>For the cat</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
@@ -2224,6 +2278,7 @@ $('case').addEventListener('click', e => {
     S.equip[id] = on; save(); openCase('shop'); }
   if (b.dataset.buyskin) { if (S.coins >= 40) { S.coins -= 40; (S.owned = S.owned || {})['skin_' + b.dataset.buyskin] = true; S.skin = b.dataset.buyskin; coinSound(); save(); renderSkins(); } openCase('shop'); }
   if (b.dataset.buytheme) { const k = b.dataset.buytheme; if (S.coins >= THEMES[k].cost) { S.coins -= THEMES[k].cost; (S.owned = S.owned || {})['theme_' + k] = true; S.theme = k; applyTheme(); renderRecipes(); coinSound(); save(); } openCase('shop'); }
+  if (b.dataset.floorpick) { (S.floors = S.floors || {})[theme()] = b.dataset.floorpick; save(); openCase('shop'); return; }
   if (b.dataset.themepick) { S.theme = b.dataset.themepick; applyTheme(); renderRecipes(); save(); openCase('shop'); }
   if (b.dataset.skinpick) { S.skin = b.dataset.skinpick; save(); renderSkins(); openCase('shop'); }
   if (b.id === 'newsCopy') navigator.clipboard?.writeText(newsText()).then(() => { b.textContent = 'Copied ✓'; });
