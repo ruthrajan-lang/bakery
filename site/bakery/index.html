@@ -1873,12 +1873,13 @@ function drawBranch(now) {   // a cherry branch reaching in from the top right c
   ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(596, 17); ctx.quadraticCurveTo(580, 34, 556, 40); ctx.stroke(); ctx.beginPath(); ctx.moveTo(560, 15); ctx.quadraticCurveTo(540, 6, 520, 10); ctx.stroke();
   for (const [x, y, r] of [[540, 14, 7], [556, 40, 7], [522, 10, 6], [576, 30, 6], [612, 14, 7], [590, 22, 5], [548, 26, 5], [632, 10, 6], [568, 8, 5]]) blossom(x, y, r, x*.1 + Math.sin(now/1500 + x)*.08);
 }
-const PETALS = Array.from({length: 14}, () => [Math.random(), Math.random(), .6 + Math.random()*.8, Math.random()*TAU]);
+const PETALS = Array.from({length: 9}, () => [Math.random(), Math.random(), .6 + Math.random()*.8, Math.random()*TAU]);
 function drawPetals(now) {   // a few petals drifting down through the shop
   const v = sceneView(), t = now/1000, vw = v.x1 - v.x0, y0 = Math.max(CAM.y0, -40), vh = Math.min(CAM.y0 + CAM.vh, H + 40) - y0;
   for (const [px, py, sp, ph] of PETALS) { const k = (py + t*.035*sp) % 1, x = v.x0 + ((px - k*.35 + Math.sin(t*.8 + ph)*.03 + 2) % 1)*vw, y = y0 - 10 + k*(vh + 20);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(t*sp + ph); ctx.scale(1, .55 + .45*Math.sin(t*2*sp + ph)); ctx.globalAlpha = .85; ctx.fillStyle = SAKURA;
-    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t*.9*sp + ph)*.9 + ph); ctx.scale(1, .8 + .2*Math.sin(t*1.6*sp + ph));   // a gentle tilt, never edge-on
+    ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-6, 2, -5, -5, -1.5, -6); ctx.lineTo(0, -4.2); ctx.lineTo(1.5, -6); ctx.bezierCurveTo(5, -5, 6, 2, 0, 6);   // a notched petal
+    ctx.fillStyle = SAKURA; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = SAKURA_D; ctx.stroke(); ctx.restore(); }
 }
 function drawThemeBack(now) {   // the theme's things on the wall, behind Bingsu
   if (theme() !== 'japan') return;
