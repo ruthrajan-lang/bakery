@@ -783,7 +783,7 @@ function drawItem(r, x, y, s = 1, burnt = 0, o = {}) {
 
 // ---- kitchen background (your art, 1672x941 source scaled to the 640x360 scene) ----
 const KITCHEN = new Image(); KITCHEN.src = 'kitchen.webp';
-// the kitchen picture for the current theme: Japan repaints the cabinets in hinoki wood and indigo, and the wall in plaster and shoji
+// the kitchen picture for the current theme: Japan repaints the cabinets in cerise and indigo, and the wall in plaster and shoji
 const KIMG = () => theme() === 'japan' && themeKitchen() || KITCHEN;
 function themeKitchen() {
   if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null; if (themeKitchen.c) return themeKitchen.c;
@@ -791,7 +791,7 @@ function themeKitchen() {
   g.drawImage(KITCHEN, 0, 0); const im = g.getImageData(0, 0, w, h), d = im.data, ky = h/H, wallY = COUNTER_TOP*ky, beam = 125*ky;
   const hsl2rgb = (H2, S2, L2) => { const a = S2*Math.min(L2, 1 - L2), f = n => { const k = (n + H2/30) % 12; return 255*(L2 - a*Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
   const wall = (x, y) => {   // plaster above a wooden rail, shoji paper and lattice below it
-    if (y < 7*ky) return [205, 166, 124];
+    if (y >= 8*ky && y < 14*ky) return [205, 166, 124];   // a ceiling beam (kept off the top rows, which colour the wall above on tall screens)
     if (y < beam) return [247, 236, 218];
     if (y < beam + 6*ky) return [200, 160, 118];
     const lx = x % (34*ky), ly = (y - beam) % (24*ky);
@@ -809,15 +809,28 @@ function themeKitchen() {
     for (let j = 0; j < 3; j++) d[i + j] = p[j]*(1 - a) + [93, 70, 58][j]*a; }
   // 2) cupboards and oven: recolour by hue with a soft weight, so anti-aliased edges blend instead of keeping a coloured fringe
   const sm = (a, b, v) => Math.max(0, Math.min(1, (v - a)/(b - a)));
+  const hsl = i => { const r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn;
+    if (dl < .03) return [0, 0, L]; let Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360; return [Hh, dl/(1 - Math.abs(2*L - 1)), L]; };
+  const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+  const pinkW = (Hh, S2, L) => sm(.12, .3, S2)*(1 - sm(10, 17, hd(Hh, 8)))*sm(.32, .45, L);
+  // the pink in the picture is both the counter's frame and its door fronts: the frame is the one big connected area, doors are the panels inside it
+  const y0 = WY - 40, lab = new Int32Array(w*(h - y0)).fill(-1), sizes = [], edge = [];
+  for (let q0 = 0; q0 < lab.length; q0++) { if (lab[q0] >= 0) continue; const [H0, S0, L0] = hsl((q0 + y0*w)*4); if (pinkW(H0, S0, L0) < .6) { lab[q0] = -2; continue; }
+    const id = sizes.length; let n = 0, touch = false; const st2 = [q0]; lab[q0] = id;
+    while (st2.length) { const q = st2.pop(), x = q % w; n++; if (x < 3 || x > w - 4) touch = true;
+      for (const m of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) { if (m < 0 || m >= lab.length || lab[m] !== -1) continue; const [H1, S1, L1] = hsl((m + y0*w)*4);
+        if (pinkW(H1, S1, L1) >= .6) { lab[m] = id; st2.push(m); } else lab[m] = -2; } }
+    sizes.push(n); edge.push(touch); }
+  for (let q = 0; q < lab.length; q++) if (lab[q] === -2) { const [H1, S1, L1] = hsl((q + y0*w)*4); if (pinkW(H1, S1, L1) < .6) lab[q] = -1; }   // only unmatched pixels stay unlabelled
+  const frame = sizes.indexOf(Math.max(...sizes)), isFrame = v => v === frame || edge[v];
+  const labAt = (x, y) => { for (let r2 = 0; r2 <= 3; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const xx = x + dx, yy = y + dy - y0; if (xx < 0 || xx >= w || yy < 0 || yy >= h - y0) continue; const v = lab[yy*w + xx]; if (v >= 0) return v; } return frame; };
   for (let y = WY - 40; y < h; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
-    const i = q*4, r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn; if (dl < .03 || L < .12) continue;
-    const S2 = dl/(1 - Math.abs(2*L - 1)); let Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360;
-    const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
-    const wPink = sm(.12, .3, S2)*(1 - sm(10, 17, hd(Hh, 8))), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
+    const i = q*4, [Hh, S2, L] = hsl(i); if (S2 === 0 || L < .12) continue;
+    const wPink = pinkW(Hh, S2, L), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
     const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
     let o = null, k = 0;
     if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
-    else if (wPink > 0) { o = hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885); k = wPink; }                      // pink → hinoki wood
+    else if (wPink > 0) { o = isFrame(labAt(x, y)) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(342, .62*Math.min(1, S2/.6), L*.76); k = wPink; }   // frame → hinoki wood, door fronts → cerise
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); }
   g.putImageData(im, 0, 0); return themeKitchen.c = c;
@@ -1077,7 +1090,12 @@ function drawArms(now, st, y) {
   else if (atCounter && st.a === 'knead') { const k = Math.abs(Math.sin(t*4))*5; L = [P.x - 12, P.y - 24 + k]; R = [P.x + 14, P.y - 19 - k]; }
   else if (atCounter && st.a === 'shape') { const k = Math.abs(Math.sin(t*7))*4; L = [P.x - 14 + Math.sin(t*2)*16, P.y - 24 - k]; }
   else if (atCounter && st.a === 'frost') { L = [P.x + Math.sin(t*2)*16, P.y - 90 + Math.abs(Math.sin(t*6))*2]; tool = 'bag'; }
-  else if (st.a === 'bake' && !B.walking) { R = [x + 44, y + 24 + Math.sin(t*2)*3]; }
+  else if (st.a === 'bake' && !B.walking) {   // while it bakes: wipe the counter, check the oven with a mitt, hum a little tune
+    const ph = Math.floor(t/5) % 3, u = t % 5;
+    if (ph === 0) { L = [x - 40 + Math.cos(t*4)*14, COUNTER_TOP - 2 + Math.sin(t*4)*3]; tool = 'cloth'; }
+    else if (ph === 1) { R = [x + 58 + Math.sin(t*3)*4, y + 30 + Math.abs(Math.sin(t*3))*3]; tool = 'mitt'; }
+    else { L = [x - 26 + Math.sin(t*3)*5, y + 30]; R = [x + 26 - Math.sin(t*3)*5, y + 30];
+      for (let k = 0; k < 2; k++) { const z = (u/2.5 + k*.5) % 1; ctx.globalAlpha = Math.min(1, (1 - z)*2); ctx.fillStyle = '#c46a7a'; ctx.font = '700 16px Fredoka, system-ui'; ctx.fillText(k ? '♫' : '♪', x - 40 - z*12 + Math.sin(z*6)*4, y - 60 - z*30); } ctx.globalAlpha = 1; } }
   if (tool === 'spoon' && hasP('spoon')) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, BOWL_RIM() - 1); ctx.clip(); ctx.translate(L[0] + 2, L[1] - 6); ctx.rotate(-.15 + Math.sin(now/200)*.06); const sw = 15, sh = sw*PROPS.spoon.naturalHeight/PROPS.spoon.naturalWidth; ctx.drawImage(PROPS.spoon, -sw/2, 0, sw, sh); ctx.restore(); }
   else if (tool === 'spoon') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, P.y - 36); ctx.clip(); line([[L[0] + 2, L[1] - 16], [L[0] + 10, L[1] + 24]], CINK, 9); line([[L[0] + 2, L[1] - 16], [L[0] + 10, L[1] + 24]], '#e8c08a', 5); ctx.restore(); }   // spoon dips into the batter
   // keep paws attached: inside the body's width and no lower than the counter edge
@@ -1088,14 +1106,15 @@ function drawArms(now, st, y) {
     const from = [q[0] + (x - q[0])*.08, Math.min(q[1] - 10, COUNTER_TOP - 8)];   // short stub straight up into the body
     line([from, q], CINK, 21); line([from, q], CAT, 15.5);
   }
+  if (tool === 'cloth') { ctx.save(); ctx.translate(L[0], L[1] + 4); ctx.rotate(Math.sin(t*4)*.2); shape(theme() === 'japan' ? '#8fa3d6' : '#9fd0e6', rr(-14, -6, 28, 12, 4), CINK, 2.5); line([[-8, -6], [-8, 6]], 'rgba(255,255,255,.7)', 2); ctx.restore(); }
   nub(...L, raised); nub(...R, raised);
+  if (tool === 'mitt') { ctx.save(); ctx.translate(R[0], R[1]); shape('#f39aa8', () => { ctx.ellipse(0, 0, 13, 12, 0, 0, Math.PI*2); }, CINK, 3); shape('#f39aa8', () => ctx.ellipse(-11, -4, 5, 6, -.5, 0, Math.PI*2), CINK, 2.5); line([[-10, 9], [10, 9]], '#fff3f0', 3); ctx.restore(); }   // an oven mitt
   if (tool === 'bag' && hasP('bag')) { const bw = 28, bh = bw*PROPS.bag.naturalHeight/PROPS.bag.naturalWidth; ctx.save(); ctx.translate(L[0], L[1]); ctx.rotate(Math.sin(t*2)*.12); ctx.drawImage(PROPS.bag, -bw/2, -bh*.3, bw, bh); ctx.restore(); nub(...L, true); }
   else if (tool === 'bag') shape('#fffaf2', () => { ctx.moveTo(L[0] - 10, L[1] - 6); ctx.lineTo(L[0] + 10, L[1] - 6); ctx.lineTo(L[0], L[1] + 18); ctx.closePath(); }, CINK, 3);
 }
 
 function drawBubble(text, x, y) {
-  shape('#fffaf2', rr(x - 18, y - 30, 36, 26, 12), ink, 2);
-  shape('#fffaf2', () => { ctx.moveTo(x - 6, y - 5); ctx.lineTo(x + 2, y + 6); ctx.lineTo(x + 6, y - 5); }, null);
+  shape('#fffaf2', () => chatPath(x - 18, y - 30, 36, 26, true, 11), ink, 2);
   ctx.fillStyle = text.includes('!') ? '#e0533f' : ink; ctx.font = `bold ${text.includes('!') ? 19 : 16}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(text, x, y - 10); ctx.textAlign = 'start';
 }
 
@@ -2258,7 +2277,7 @@ const RIGS = {dot: 'duck', bun: 'bunny', hazel: 'hedgehog', mo: 'bear', pip: 'fr
 const CRIT = {}; const critter = c => CRIT[c] || (CRIT[c] = new BakeryCritters.Critter(RIGS[c]));
 let VIS = null;   // {c, state, t, x}
 const VIS_H = 215, ENTER = 2.6, TURN = .6, WAVE = 1.8, CHEER = 2.2, LEAVE = 2.8;
-const visStop = () => { const v = sceneView(); return Math.max(v.x0 + 95, Math.min(v.x1 - 95, v.x0 + (v.x1 - v.x0)*.2)); };
+const visStop = () => { const v = sceneView(), s = Math.max(v.x0 + 95, Math.min(v.x1 - 95, v.x0 + (v.x1 - v.x0)*.2)); return Math.max(v.x0 + 30, Math.min(s, B.x - 135)); };   // stand beside Bingsu, never in front (on narrow screens they peek in from the edge)
 function pickVisitor() {   // the waiting customer who has a rig, longest waiting first
   if (VIS) return;
   const o = (S.orders || []).filter(o => RIGS[o.c]).sort((a, b) => (b.story ? 1 : 0) - (a.story ? 1 : 0) || a.pat - b.pat)[0];
@@ -2477,13 +2496,21 @@ function storyNext() {
   st.i++; st.t = 0;
   if (st.i >= st.beats.length) { VIS.story = null; VIS.state = st.leave ? 'leave' : 'wait'; VIS.t = 0; }
 }
+// a chat bubble: rounded, with the bottom corner on the speaker's side drawn out into a little tail
+function chatPath(bx, by, w, h, left, r = 12) {
+  const b = by + h;
+  ctx.moveTo(bx + r, by); ctx.arcTo(bx + w, by, bx + w, b, r);
+  if (left) { ctx.arcTo(bx + w, b, bx, b, r); ctx.lineTo(bx + 16, b); ctx.quadraticCurveTo(bx + 4, b + 1, bx - 5, b + 8); ctx.quadraticCurveTo(bx + 1, b, bx, b - 10); ctx.arcTo(bx, by, bx + w, by, r); }
+  else { ctx.lineTo(bx + w, b - 10); ctx.quadraticCurveTo(bx + w - 1, b, bx + w + 5, b + 8); ctx.quadraticCurveTo(bx + w - 4, b + 1, bx + w - 16, b); ctx.arcTo(bx, b, bx, by, r); ctx.arcTo(bx, by, bx + w, by, r); }
+  ctx.closePath();
+}
 function bubble(text, x, y, tailX, tailUp, accent) {
   ctx.font = '600 12px system-ui'; const words = text.split(' '), lines = []; let ln = '';
   for (const w of words) { const t = ln ? ln + ' ' + w : w; if (ctx.measureText(t).width > 170 && ln) { lines.push(ln); ln = w; } else ln = t; } lines.push(ln);
   const w = Math.max(...lines.map(l => ctx.measureText(l).width)) + 22, h = lines.length*15 + 14;
   const v = sceneView(); x = Math.max(v.x0 + w/2 + 6, Math.min(v.x1 - w/2 - 6, x));
   const bx = x - w/2, by = y - h;
-  shape('#fffdf7', () => { ctx.roundRect(bx, by, w, h, 12); const tx = Math.max(bx + 14, Math.min(bx + w - 14, tailX)); ctx.moveTo(tx - 7, by + h); ctx.lineTo(tx + (tailX - tx)*.4, by + h + 10); ctx.lineTo(tx + 7, by + h); }, accent, 2.2);
+  shape('#fffdf7', () => chatPath(bx, by, w, h, tailX < x), accent, 2.2);
   ctx.fillStyle = '#5d5049'; ctx.textAlign = 'center'; lines.forEach((l, i) => ctx.fillText(l, x, by + 18 + i*15)); ctx.textAlign = 'start';
 }
 function drawStoryBubble(V, feet) {
