@@ -2126,19 +2126,17 @@ function buy(id) {
   S.equip[id] = true; coinSound(); save(); return true;
 }
 // decorations + outfit pieces drawn in the scene
-function drawJapanCurtains() {   // round curtains that follow the marumado, tied back at the sides, under a curved scalloped valance
-  const r = 54, R = r + 9, d = Math.PI/180, P = (a, q) => [Math.cos(a*d)*q, Math.sin(a*d)*q];
+function drawJapanCurtains() {   // a slim curtain each side of the marumado: tied back, then falling straight down
+  const R = 63, ox = -R - 4, top = -R - 2, bot = R + 18, ty = 6;
   ctx.save(); ctx.translate(560, 104);
-  for (const s of [-1, 1]) { ctx.save(); ctx.scale(-s, 1);   // the left drape, mirrored for the right
-    const [tx, ty] = P(182, r - 15), [bx, by] = P(115, r - 2), [ux, uy] = P(-72, r - 4);
-    const path = () => { ctx.arc(0, 0, R, -96*d, 115*d, true); ctx.lineTo(bx, by); ctx.quadraticCurveTo(tx + 12, ty + 30, tx, ty); ctx.quadraticCurveTo(tx + 20, ty - 34, ux, uy); ctx.closePath(); };
-    shape('#f7c1cc', path, CINK, 2.2);
-    ctx.save(); ctx.beginPath(); path(); ctx.clip(); ctx.strokeStyle = 'rgba(214,120,145,.45)'; ctx.lineWidth = 1.4;
-    for (const q of [R - 4, R - 10]) { ctx.beginPath(); ctx.arc(0, 0, q, -100*d, 118*d, true); ctx.stroke(); }
+  line([[ox - 8, top], [-ox + 8, top]], '#c99a6b', 3); for (const ex of [ox - 9, -ox + 9]) shape('#e9b98a', ell(ex, top, 3.5, 3.5), CINK, 1.6);
+  for (const s of [1, -1]) { ctx.save(); ctx.scale(s, 1);   // the left curtain, mirrored for the right
+    const path = () => { ctx.moveTo(ox, top); ctx.lineTo(ox + 22, top); ctx.quadraticCurveTo(ox + 20, ty - 30, ox + 11, ty); ctx.quadraticCurveTo(ox + 15, ty + 14, ox + 15, bot); ctx.lineTo(ox - 1, bot); ctx.quadraticCurveTo(ox - 1, ty + 14, ox + 1, ty); ctx.closePath(); };
+    shape('#f7c1cc', path, CINK, 2);
+    ctx.save(); ctx.beginPath(); path(); ctx.clip(); ctx.strokeStyle = 'rgba(214,120,145,.45)'; ctx.lineWidth = 1.3;
+    for (const f of [7, 14]) { ctx.beginPath(); ctx.moveTo(ox + f, top + 2); ctx.quadraticCurveTo(ox + f*.8, ty - 14, ox + 6, ty); ctx.lineTo(ox + f*.9, bot); ctx.stroke(); }
     ctx.restore();
-    shape('#e8899f', rr(-R - 4, ty - 4, 16, 8, 4), CINK, 1.8); ctx.restore(); }   // tie-back
-  shape('#f7c1cc', () => { ctx.arc(0, 0, R + 3, -150*d, -30*d); const n = 7, a0 = -30, st = 120/n;
-    for (let i = 0; i < n; i++) { const [mx, my] = P(a0 - st*(i + .5), r - 10), [ex, ey] = P(a0 - st*(i + 1), r + 2); ctx.quadraticCurveTo(mx, my, ex, ey); } ctx.closePath(); }, CINK, 2.2);
+    shape('#e8899f', rr(ox - 3, ty - 4, 17, 8, 4), CINK, 1.6); ctx.restore(); }   // tie-back
   ctx.restore();
 }
 function drawCurtains() {   // curtains, a rod and a scalloped valance on the window
