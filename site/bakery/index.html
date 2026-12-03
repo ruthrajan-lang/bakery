@@ -192,6 +192,8 @@ body.phone:not(.barOpen) #phoneBar{transform:translateY(calc(100% - 22px - env(s
 /* shop */
 #case .shophead{position:sticky;top:calc(-22px - env(safe-area-inset-top));z-index:2;background:inherit;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:calc(-22px - env(safe-area-inset-top)) 0 6px;padding:calc(12px + env(safe-area-inset-top)) 96px 10px 0}#case .shophead h2{margin:0}#case .shophead .tabs{margin:0}#case .coinpill{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(242,178,92,.22)}
 @media (max-height:520px){#case .shopc{padding:8px;gap:2px}#case .shopc img.ic{height:40px}#case .shopc small{min-height:0}#case .shopg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#case .shophead h2{font-size:20px}}
+#case .dressing{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}#case .dresswrap{position:sticky;top:70px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffaf2;border:2px solid #5d5049;border-radius:18px;padding:10px}#case #dress{position:static!important;width:100%!important;height:auto!important;aspect-ratio:1!important;border-radius:12px;border:0;box-shadow:none;margin:0!important}#case .dresswrap small{color:#8a7768}#case .shopc[data-try]{cursor:pointer}#case .shopc.try{outline:3px solid #f2b25c;outline-offset:1px}
+@media (max-width:640px){#case .dressing{grid-template-columns:1fr}#case .dresswrap{order:-1;top:56px;z-index:1;flex-direction:row;padding:6px}#case #dress{width:140px!important}}
 #case .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}
 #case .shopc{background:#fffaf2;border:2px solid #e3d2bd;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 #case .shopc.own{border-color:#5d5049}#case .shopc img.ic{height:56px;max-width:100px;object-fit:contain}#case .shopc .ic{font-size:34px;line-height:1.1}#case .shopc small{color:#8a7768;min-height:2.4em}
@@ -1284,7 +1286,7 @@ function draw(now, eff) {
     ctx.fillStyle = `rgba(235,45,55,${.34*k})`; fillView();
     if (B.bubble) drawBubble(B.bubble, B.x + 66, B.y0 - 70);
   }
-  drawDecor(now, false); drawDecoGuides();
+  drawDecor(now, false); drawDecoGuides(); drawDressing(now);
   drawOrders(now);
   drawTask();
   drawSign();
@@ -1362,6 +1364,8 @@ function openCase(tab) {
 }
 $('case').addEventListener('click', e => { if (e.target.id === 'caseClose') $('case').hidden = true; const t = e.target.closest('[data-tab]'); if (t) openCase(t.dataset.tab);
   if (e.target.closest('#decoBtn')) { decoStart(); return; }
+  if (e.target.closest('#tryReset')) { TRY = null; openCase('shop'); return; }
+  const tr = e.target.closest('[data-try]'); if (tr && !e.target.closest('button')) { const it = SHOP.outfit.find(o => o.id === tr.dataset.try); tryInit(); TRY[it.slot] = TRY[it.slot] === it.id ? null : it.id; openCase('shop'); return; }
   const st = e.target.closest('[data-stab]'); if (st) { shopTab = st.dataset.stab; openCase('shop'); } });
 // ---- earnings ----
 const dayKey = t => new Date(t).toDateString();
@@ -2161,8 +2165,13 @@ function decoEnd() { DECO.on = false; document.body.classList.remove('decorating
 function drawDecoGuides() {   // dashed outlines so you can see what's movable
   if (!DECO.on) return; ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
   for (const it of movable()) { const b = decorBox(it); ctx.strokeStyle = DECO.id === it.id ? '#e0533f' : 'rgba(93,80,73,.55)'; ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); }
+  ctx.setLineDash([]);
+  for (const it of movable()) { const [cx, cy] = decoX(it); shape('#fffaf2', ell(cx, cy, 7, 7), CINK, 1.6); line([[cx - 2.6, cy - 2.6], [cx + 2.6, cy + 2.6]], CINK, 1.8); line([[cx + 2.6, cy - 2.6], [cx - 2.6, cy + 2.6]], CINK, 1.8); }   // tap the x to put it away
   ctx.restore(); }
+const decoX = it => { const b = decorBox(it); return [b.x + b.w + 2, b.y - 2]; };
 cv.addEventListener('pointerdown', e => { if (!DECO.on) return; const [x, y] = toScene(e);
+  const gone = movable().find(it => { const [cx, cy] = decoX(it); return Math.hypot(x - cx, y - cy) < 10; });
+  if (gone) { S.equip[gone.id] = false; save(); e.preventDefault(); return; }   // hidden; show it again from the shop
   const hit = movable().reverse().find(it => { const b = decorBox(it); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); if (!hit) return;
   const [px, py] = posOf(hit); DECO.id = hit.id; DECO.dx = px - x; DECO.dy = py - y; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
 cv.addEventListener('pointermove', e => { if (!DECO.on || !DECO.id) return; const [x, y] = toScene(e);
@@ -2296,7 +2305,17 @@ $('goal').addEventListener('click', e => { if (e.target.dataset.custom) { e.targ
 $('goal').addEventListener('change', e => { if (e.target.id === 'goalCustom') { setCustomGoal(e.target.value); renderGoalPanel(); } });
 $('goalKpi').onclick = () => { openPanel('goal'); renderGoalPanel(); };
 // ---- shop tab ----
-let shopTab = 'outfits';
+let shopTab = 'outfits', TRY = null;   // TRY: what Bingsu is trying on in the fitting room, by slot
+function tryInit() { if (!TRY) { TRY = {}; for (const o of SHOP.outfit) if (equipped(o.id)) TRY[o.slot] = o.id; } }
+function drawDressing(now) {   // the fitting room: Bingsu with whatever he's trying on, even things you haven't bought yet
+  const c = $('dress'); if (!c || $('case').hidden) return; tryInit();
+  const g = c.getContext('2d'), main = ctx, keep = S.equip, k = c.width/220, x0 = B.x - 110, y0 = 40;
+  S.equip = {...keep}; for (const o of SHOP.outfit) S.equip[o.id] = TRY[o.slot] === o.id;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  const bg = g.createRadialGradient(c.width/2, c.height*.62, 20, c.width/2, c.height*.62, c.width*.6); bg.addColorStop(0, '#fff3e3'); bg.addColorStop(1, '#f6dcc6'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(k, 0, 0, k, -x0*k, -y0*k); ctx = g;
+  try { const mood = B.mood; B.mood = 'happy'; drawBaker(now, stageOf(J())); B.mood = mood; } finally { ctx = main; S.equip = keep; }
+  g.setTransform(1, 0, 0, 1, 0, 0); }
 function shopHTML() {   // the shop on its own, with tabs for each kind of thing
   const all = shopAll(), head = all.slice(0, all.indexOf('<!--S:')), parts = {};
   all.split('<!--S:').slice(1).forEach(p => { const i = p.indexOf('-->'), k = p.slice(0, i); parts[k] = (parts[k] || '') + p.slice(i + 3); });
@@ -2307,7 +2326,7 @@ function shopHTML() {   // the shop on its own, with tabs for each kind of thing
 }
 function shopAll() {
   const card = (it, kind) => { const own = owned(it.id), on = equipped(it.id);
-    return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}
+    return `<div class="shopc ${own ? 'own' : ''} ${kind === 'outfit' && TRY && TRY[it.slot] === it.id ? 'try' : ''}" ${kind === 'outfit' ? `data-try="${it.id}"` : ''}>${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}
       ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? 'Hide' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
@@ -2318,7 +2337,7 @@ function shopAll() {
       return `<div class="shopc own"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${v.sw};background-size:12px 12px;border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><button data-floorpick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button></div>`; }).join('')}</div>
     <!--S:upgrades--><b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
     <!--S:decor--><button id="decoBtn" class="primary" style="margin:4px 0 10px"><i class="ph-duotone ph-arrows-out-cardinal"></i> Arrange decorations</button><b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
-    <!--S:outfits--><b>For Bingsu</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
+    <!--S:outfits--><div class="dressing"><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div><div class="dresswrap"><canvas id="dress" width="480" height="480"></canvas><small>Tap an outfit to try it on</small><button id="tryReset">Back to what he’s wearing</button></div></div>
     <!--S:kitchen--><b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><small>Kitchen colour</small>
         ${own ? `<button data-skinpick="${k}" class="${(S.skin || 'classic') === k ? 'on' : ''}">${(S.skin || 'classic') === k ? '✓ Using' : 'Use'}</button>` : `<button data-buyskin="${k}" ${S.coins < 40 ? 'disabled' : ''}>🪙 40</button>`}</div>`; }).join('')}</div>
