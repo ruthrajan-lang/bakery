@@ -601,7 +601,7 @@ function sceneView() {   // the part of the scene on screen (not under the task 
 }
 let VIEW = {x0:0, x1:W};
 const TICKET = i => { const span = VIEW.x1 - VIEW.x0;
-  if (span >= 520) return {x:170 + i*104, y:8, w:96, h:66};
+  if (span >= 520) return {x:162 + i*99, y:8, w:93, h:66};   // three tickets end at x 453, clear of the noren (left) and the lantern (right)
   const w = Math.min(96, (span - 24)/3 - 6); return {x:VIEW.x0 + 12 + i*(w + 6), y:8, w, h:66}; };
 function drawOrders(now) {
   const os = S.orders || []; VIEW = sceneView();
@@ -1909,7 +1909,7 @@ function drawNoren(now) {   // a split curtain over the doorway on the left, wit
   shape('#b98a5a', rr(x0 - 6, top - 5, x1 - x0 + 12, 7, 3.5), JINK, 2.5);   // the rod
 }
 function drawLanterns(now, nt) {   // red paper lanterns (chochin) that glow at night
-  for (const [x, y, s] of [[478, 46, 1], [186, 108, .8]]) { const sw = Math.sin(now/1600 + x)*.05;
+  for (const [x, y, s] of [[484, 46, 1], [186, 108, .8]]) { const sw = Math.sin(now/1600 + x)*.05;
     ctx.save(); ctx.translate(x, 0); ctx.rotate(sw); line([[0, 0], [0, y - 20*s]], '#2a2230', 1.6);
     if (nt) { const g = ctx.createRadialGradient(0, y, 0, 0, y, 60*s); g.addColorStop(0, 'rgba(255,170,90,.45)'); g.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = g; ctx.fillRect(-60*s, y - 60*s, 120*s, 120*s); }
     shape('#3a2a2a', rr(-8*s, y - 22*s, 16*s, 5*s, 2), JINK, 2); shape('#3a2a2a', rr(-8*s, y + 17*s, 16*s, 5*s, 2), JINK, 2);
