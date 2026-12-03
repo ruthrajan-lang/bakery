@@ -1257,7 +1257,7 @@ function draw(now, eff) {
   drawSign();
   drawVisitor(now);   // customers stand in front of everything on the counter
   if (theme() === 'japan') drawPetals(now);
-  if (B.hello && B.hello.until > performance.now() && !B.bubble) { ctx.save(); ctx.globalAlpha = Math.min(1, (B.hello.until - performance.now())/400); bubble(B.hello.text, B.x - 95, B.y0 - 50, B.x - 45, false, '#c46a7a'); ctx.restore(); }
+  if (B.hello && B.hello.until > performance.now()) { ctx.save(); ctx.globalAlpha = Math.min(1, (B.hello.until - performance.now())/400); bubble(B.hello.text, B.x - 95, B.y0 - 50, B.x - 45, false, '#c46a7a'); ctx.restore(); }
   drawNight();
   drawClosed(now);
   drawCelebration(now);
@@ -1291,7 +1291,8 @@ cv.addEventListener('click', e => {
     if (tapVisitor(qx, qy)) return; }
   // map the tap into scene coordinates (the phone view crops the canvas with object-fit: cover)
   const [sx, sy] = toScene(e);
-  if (sx > 360 && sx < 480 && sy > 200 && sy < 255) openCase();   // the cooling rack
+  if (sx > 360 && sx < 480 && sy > 200 && sy < 255) { openCase(); return; }   // the cooling rack
+  if (Math.abs(sx - B.x) < 75 && sy > 90 && sy < 235) { petBingsu(sx, sy); return; }   // poke Bingsu
   (S.orders || []).forEach((o, i) => { const t = TICKET(i);   // tap a ticket to bake that order next
     if (sx > t.x && sx < t.x + t.w && sy > t.y && sy < t.y + t.h && o.r !== S.job.r) {
       const f = S.job.p/RECIPES[S.job.r].time;
