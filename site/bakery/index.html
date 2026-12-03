@@ -1814,7 +1814,9 @@ async function pullSave(force) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullSave(); });
 setInterval(() => { if (!document.hidden && Date.now() - lastInteract > 60e3) pullSave(); }, 30e3);
 renderAcctBtn();
-if (AUTH) api('/api/me').then(me => { adoptCode(me.code); pullSave(); }).catch(() => {});
+// one-time gifts for the admin account (applied after the cloud save loads, so they're never overwritten)
+function giftOnce(id, coins, text) { S.gifts = S.gifts || {}; if (S.gifts[id]) return; S.gifts[id] = Date.now(); S.coins += coins; coinSound(); floats.push({x: W/2, y: 120, text, t: 0}); save(); pushSave(true); }
+if (AUTH) api('/api/me').then(async me => { adoptCode(me.code); await pullSave(); if (me.admin) giftOnce('coins300', 300, '🎁 +300 coins, a gift!'); }).catch(() => {});
 // ---- themes: a whole look for the bakery (decor drawn in code, menu names, a greeting and a song) ----
 const THEMES = {classic: {name: 'Classic bakery', desc: 'Cosy pastels and fairy lights', cost: 0, sw: '#f6c9c0'},
   japan: {name: 'Japan', desc: 'A noren curtain, paper lanterns, cherry blossom and a view of Mt Fuji', cost: 80, sw: '#e9a3b4',
