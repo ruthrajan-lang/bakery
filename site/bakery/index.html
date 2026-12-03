@@ -192,12 +192,12 @@ body.phone:not(.barOpen) #phoneBar{transform:translateY(calc(100% - 22px - env(s
 /* shop */
 #case .shophead{position:sticky;top:calc(-22px - env(safe-area-inset-top));z-index:2;background:inherit;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:calc(-22px - env(safe-area-inset-top)) 0 6px;padding:calc(12px + env(safe-area-inset-top)) 96px 10px 0}#case .shophead h2{margin:0}#case .shophead .tabs{margin:0}#case .coinpill{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(242,178,92,.22)}
 @media (max-height:520px){#case .shopc{padding:8px;gap:2px}#case .shopc img.ic{height:40px}#case .shopc small{min-height:0}#case .shopg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#case .shophead h2{font-size:20px}}
-#case .dressing{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}#case .dresswrap{position:sticky;top:70px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffaf2;border:2px solid #5d5049;border-radius:18px;padding:10px}#case #dress{position:static!important;width:100%!important;height:auto!important;aspect-ratio:480/560!important;border-radius:12px;border:0;box-shadow:none;margin:0!important}#case .dresswrap small{color:#8a7768}#case .shopc[data-try]{cursor:pointer}#case .shopc.try{outline:3px solid #f2b25c;outline-offset:1px}
-@media (max-width:640px){#case .dressing{grid-template-columns:1fr}#case .dresswrap{order:-1;top:56px;z-index:1;flex-direction:row;padding:6px}#case #dress{width:140px!important}}
+#case .dressing{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}#case .dresswrap{position:sticky;top:70px;height:calc(100dvh - 100px);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:6px}#case #dress{position:static!important;width:100%!important;height:auto!important;aspect-ratio:480/560!important;border-radius:12px;border:0;box-shadow:none;margin:0!important}#case .dresswrap small{color:#8a7768}#case .shopc[data-try]{cursor:pointer}#case .shopc.try{outline:3px solid #f2b25c;outline-offset:1px}
+@media (max-width:640px){#case .dressing{grid-template-columns:1fr}#case .dresswrap{order:-1;position:static;height:auto;flex-direction:row}#case #dress{width:140px!important}}
 #case .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}
 #case .shopc{background:#fffaf2;border:2px solid #e3d2bd;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 #case .shopc.own{border-color:#5d5049}#case .shopc img.ic{height:56px;max-width:100px;object-fit:contain}#case .shopc .ic{font-size:34px;line-height:1.1}#case .shopc small{color:#8a7768;min-height:2.4em}
-#case .shopc button{margin-top:4px;min-width:90px}#case .shopc button:disabled{opacity:.45;cursor:not-allowed}#case .shopc em{font-style:normal;color:var(--good);font-weight:700;margin-top:6px}
+#case .shopc button{margin-top:4px;min-width:90px}#case .shopc button:disabled,#case .shopc button.cant{opacity:.45;cursor:not-allowed}#case .shopc[data-try] button.cant{cursor:pointer}#case .shopc em{font-style:normal;color:var(--good);font-weight:700;margin-top:6px}
 /* newspaper */
 #case .news{background:#fffdf7;border:2px solid #5d5049;border-radius:6px;padding:20px 24px;font-family:Georgia,'Times New Roman',serif;max-width:820px}
 #case .masthead{text-align:center;border-bottom:3px double #5d5049;margin-bottom:12px}#case .masthead h1{margin:2px 0 8px;font-size:40px;letter-spacing:.02em}
@@ -1344,7 +1344,7 @@ function openCase(tab) {
   if (typeof tab === 'string') caseTab = tab;
   const el = $('case'), tabs = `<div class="tabs">${[['case', '<i class="ph-duotone ph-storefront"></i> Display case'], ['earn', '<i class="ph-duotone ph-coins"></i> Earnings'], ['rew', '<i class="ph-duotone ph-trophy"></i> Rewards'], ['stories', '<i class="ph-duotone ph-book-open"></i> Stories'], ['music', '<i class="ph-duotone ph-music-notes"></i> Music'], ['news', '<i class="ph-duotone ph-newspaper"></i> Weekly']].map(([k, l]) => `<button data-tab="${k}" class="${caseTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (caseTab === 'earn') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + earningsHTML(); el.hidden = false; return; }
-  if (caseTab === 'shop') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + shopHTML(); el.hidden = false; return; }
+  if (caseTab === 'shop') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + shopHTML(); el.hidden = false; drawDressing(performance.now()); return; }
   if (caseTab === 'news') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + newsHTML(); el.hidden = false; return; }
   if (caseTab === 'music') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + musicHTML(); el.hidden = false; return; }
   if (caseTab === 'stories') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + storiesHTML(); el.hidden = false; return; }
@@ -2125,9 +2125,8 @@ function buy(id) {
   S.equip[id] = true; coinSound(); save(); return true;
 }
 // decorations + outfit pieces drawn in the scene
-function drawCurtains() {   // curtains, a rod and a scalloped valance on the classic window
-  if (theme() === 'japan') return;
-  const {x, y, w, h} = WIN, top = y - 10, bot = y + h + 4, ink = CINK;
+function drawCurtains() {   // curtains, a rod and a scalloped valance on the window
+  const {x, y, w, h} = theme() === 'japan' ? {x: 506, y: 50, w: 108, h: 108} : WIN, top = y - 10, bot = y + h + 4, ink = CINK;
   line([[x - 22, top], [x + w + 22, top]], '#c99a6b', 4); for (const ex of [x - 24, x + w + 24]) shape('#e9b98a', ell(ex, top, 4.5, 4.5), ink, 1.8);
   for (const s of [-1, 1]) {   // left (s=-1) and right curtains, gathered by a tie-back
     const ox = s < 0 ? x - 14 : x + w + 14, inn = s < 0 ? x + 30 : x + w - 30, ty = y + h*.62;
@@ -2140,7 +2139,7 @@ function drawCurtains() {   // curtains, a rod and a scalloped valance on the cl
   shape('#f7c1cc', () => { ctx.moveTo(x - 16, top - 2); ctx.lineTo(x + w + 16, top - 2); const n = 7, sw = (w + 32)/n; ctx.lineTo(x + w + 16, top + 10);
     for (let i = n - 1; i >= 0; i--) { const cx = x - 16 + sw*(i + .5); ctx.quadraticCurveTo(cx + sw*.5, top + 10, cx, top + 17); ctx.quadraticCurveTo(cx - sw*.5, top + 10, x - 16 + sw*i, top + 10); } ctx.closePath(); }, ink, 2);
 }
-const posOf = it => { const p = SHOP.decor.includes(it) && (S.decorPos || {})[it.id]; return p ? [p[0], p[1], it.at[2]] : it.at; };   // where you've put it (decorating mode) or its default spot
+const posOf = it => { const p = SHOP.decor.includes(it) && (S.decorPos || {})[it.id]; return p ? [p[0], p[1], p[2] || it.at[2]] : it.at; };   // where you've put it (decorating mode) or its default spot
 const onWall = it => it.at && posOf(it)[1] < COUNTER_TOP;
 function decorBox(it) { const [x, y, w] = posOf(it), im = it.art && art(it.art), h = ok(im) ? w*im.naturalHeight/im.naturalWidth : w; return {x: x - w/2, y: y - h, w, h}; }
 function drawDecor(now, wall) {   // wall=true: things on the wall (drawn behind Bingsu); otherwise counter and floor things, in front
@@ -2158,7 +2157,7 @@ function drawDecor(now, wall) {   // wall=true: things on the wall (drawn behind
 var DECO = {on: false, id: null, dx: 0, dy: 0};
 const movable = () => SHOP.decor.filter(it => equipped(it.id) && it.art && !it.curtains);
 function decoStart() { closePanels(); $('case').hidden = true; DECO.on = true; document.body.classList.add('decorating'); let bar = $('decoBar');
-  if (!bar) { bar = document.createElement('div'); bar.id = 'decoBar'; bar.innerHTML = '<span>Drag decorations to move them</span><button id="decoReset">Reset</button><button id="decoDone" class="primary">Done</button>'; document.body.appendChild(bar);
+  if (!bar) { bar = document.createElement('div'); bar.id = 'decoBar'; bar.innerHTML = '<span>Drag to move · corner arrow to resize</span><button id="decoReset">Reset</button><button id="decoDone" class="primary">Done</button>'; document.body.appendChild(bar);
     bar.onclick = e => { if (e.target.id === 'decoDone') decoEnd(); if (e.target.id === 'decoReset' && confirm('Put every decoration back in its usual spot?')) { S.decorPos = {}; save(); } }; }
   bar.hidden = false; }
 function decoEnd() { DECO.on = false; document.body.classList.remove('decorating'); DECO.id = null; $('decoBar').hidden = true; save(); }
@@ -2167,16 +2166,21 @@ function drawDecoGuides() {   // dashed outlines so you can see what's movable
   for (const it of movable()) { const b = decorBox(it); ctx.strokeStyle = DECO.id === it.id ? '#e0533f' : 'rgba(93,80,73,.55)'; ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); }
   ctx.setLineDash([]);
   for (const it of movable()) { const [cx, cy] = decoX(it); shape('#fffaf2', ell(cx, cy, 7, 7), CINK, 1.6); line([[cx - 2.6, cy - 2.6], [cx + 2.6, cy + 2.6]], CINK, 1.8); line([[cx + 2.6, cy - 2.6], [cx - 2.6, cy + 2.6]], CINK, 1.8); }   // tap the x to put it away
+  for (const it of movable()) { const [cx, cy] = decoR(it); shape('#fffaf2', ell(cx, cy, 7, 7), CINK, 1.6); line([[cx - 3, cy - 3], [cx + 3, cy + 3]], CINK, 1.6); line([[cx + 3, cy + 3], [cx + .5, cy + 3]], CINK, 1.6); line([[cx + 3, cy + 3], [cx + 3, cy + .5]], CINK, 1.6); line([[cx - 3, cy - 3], [cx - .5, cy - 3]], CINK, 1.6); line([[cx - 3, cy - 3], [cx - 3, cy - .5]], CINK, 1.6); }   // drag the corner arrow to resize
   ctx.restore(); }
 const decoX = it => { const b = decorBox(it); return [b.x + b.w + 2, b.y - 2]; };
+const decoR = it => { const b = decorBox(it); return [b.x + b.w + 2, b.y + b.h + 2]; };
 cv.addEventListener('pointerdown', e => { if (!DECO.on) return; const [x, y] = toScene(e);
   const gone = movable().find(it => { const [cx, cy] = decoX(it); return Math.hypot(x - cx, y - cy) < 10; });
   if (gone) { S.equip[gone.id] = false; save(); e.preventDefault(); return; }   // hidden; show it again from the shop
+  const rs = movable().find(it => { const [cx, cy] = decoR(it); return Math.hypot(x - cx, y - cy) < 10; });
+  if (rs) { const [px, , w] = posOf(rs); DECO.id = rs.id; DECO.rs = {w, d: Math.max(4, x - px)}; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   const hit = movable().reverse().find(it => { const b = decorBox(it); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); if (!hit) return;
   const [px, py] = posOf(hit); DECO.id = hit.id; DECO.dx = px - x; DECO.dy = py - y; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
-cv.addEventListener('pointermove', e => { if (!DECO.on || !DECO.id) return; const [x, y] = toScene(e);
-  (S.decorPos = S.decorPos || {})[DECO.id] = [Math.round(Math.max(CAM.x0 + 10, Math.min(CAM.x0 + CAM.vw - 10, x + DECO.dx))), Math.round(Math.max(30, Math.min(CAM.y0 + CAM.vh, y + DECO.dy)))]; });
-cv.addEventListener('pointerup', () => { if (DECO.id) { DECO.id = null; save(); } });
+cv.addEventListener('pointermove', e => { if (!DECO.on || !DECO.id) return; const [x, y] = toScene(e); const it = SHOP.decor.find(d => d.id === DECO.id), [px, py, w] = posOf(it);
+  if (DECO.rs) { (S.decorPos = S.decorPos || {})[DECO.id] = [px, py, Math.round(Math.max(16, Math.min(320, DECO.rs.w*Math.max(4, x - px)/DECO.rs.d)))]; return; }
+  (S.decorPos = S.decorPos || {})[DECO.id] = [Math.round(Math.max(CAM.x0 + 10, Math.min(CAM.x0 + CAM.vw - 10, x + DECO.dx))), Math.round(Math.max(30, Math.min(CAM.y0 + CAM.vh, y + DECO.dy))), w]; });
+cv.addEventListener('pointerup', () => { DECO.rs = null; if (DECO.id) { DECO.id = null; save(); } });
 // friends' gifts, drawn in the kitchen's style on a little shelf of their own (balloon tied to it, umbrella in a stand)
 const GIFT_ART = {honey: 1, shroom: 1, yarn: 1, carrot: 1, balloon: 1, umbrella: 1};
 function drawGifts(now) {
@@ -2312,7 +2316,6 @@ function drawDressing(now) {   // the fitting room: Bingsu with whatever he's tr
   const g = c.getContext('2d'), main = ctx, keep = S.equip, k = c.width/220, x0 = B.x - 110, y0 = 40;
   S.equip = {...keep}; for (const o of SHOP.outfit) S.equip[o.id] = TRY[o.slot] === o.id;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
-  const bg = g.createRadialGradient(c.width/2, c.height*.62, 20, c.width/2, c.height*.62, c.width*.6); bg.addColorStop(0, '#fff3e3'); bg.addColorStop(1, '#f6dcc6'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
   g.setTransform(k, 0, 0, k, -x0*k, -y0*k); ctx = g; g.fillStyle = 'rgba(93,80,73,.14)'; g.beginPath(); g.ellipse(B.x + 8, 278, 78, 10, 0, 0, 7); g.fill();   // a soft shadow to stand on
   try { const mood = B.mood; B.mood = 'happy'; drawBaker(now, stageOf(J())); B.mood = mood; } finally { ctx = main; S.equip = keep; }
   g.setTransform(1, 0, 0, 1, 0, 0); }
@@ -2327,7 +2330,7 @@ function shopHTML() {   // the shop on its own, with tabs for each kind of thing
 function shopAll() {
   const card = (it, kind) => { const own = owned(it.id), on = equipped(it.id);
     return `<div class="shopc ${own ? 'own' : ''} ${kind === 'outfit' && TRY && TRY[it.slot] === it.id ? 'try' : ''}" ${kind === 'outfit' ? `data-try="${it.id}"` : ''}>${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}
-      ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? 'Hide' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
+      ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? 'Hide' : 'Show'}</button>`) : `<button data-buy="${it.id}" class="${S.coins < it.cost ? 'cant' : ''}" title="${S.coins < it.cost ? 'Not enough coins yet' : ''}">🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
     <!--S:kitchen--><b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
@@ -2345,6 +2348,7 @@ function shopAll() {
 }
 $('case').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.classList.contains('cant')) { const tr = b.closest('[data-try]'); if (tr) { const it = SHOP.outfit.find(o => o.id === tr.dataset.try); tryInit(); TRY[it.slot] = TRY[it.slot] === it.id ? null : it.id; openCase('shop'); } return; }   // can't afford it yet: try it on instead
   if (b.dataset.buy || b.dataset.equip) TRY = null;   // the fitting room follows what he's really wearing again
   if (b.dataset.buy) { buy(b.dataset.buy); openCase('shop'); }
   if (b.dataset.equip) { const id = b.dataset.equip, on = !equipped(id), it = SHOP.outfit.find(o => o.id === id); S.equip = S.equip || {};
