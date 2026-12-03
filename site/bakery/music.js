@@ -16,6 +16,11 @@
     picnic: {name: 'Meadow Picnic', desc: 'A bouncy tune for sunny days with friends', bpm: 104, beats: 4, hours: 10, tone: 'pluck',
       ch: [[55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57], [55, 59, 62], [52, 55, 59], [48, 52, 55], [50, 54, 57]],
       mel: [[[0, 79, 1], [1, 81, 1], [2, 83, 1], [3, 79, 1]], [[0, 76, 2], [2, 79, 2]], [[0, 76, 1], [1, 74, 1], [2, 72, 2]], [[0, 74, 3]], [[0, 79, 1], [1, 83, 1], [2, 86, 2]], [[0, 84, 1], [1, 83, 1], [2, 79, 2]], [[0, 76, 1], [1, 78, 1], [2, 79, 1], [3, 81, 1]], [[0, 79, 4]]]},
+    // in-sen scale on A (A Bb D E F), plucked like a koto
+    sakura: {name: 'Sakura Breeze', desc: 'A gentle koto tune for the Japan theme', bpm: 66, beats: 4, hours: 0, theme: 'japan', tone: 'koto',
+      ch: [[45, 52, 57], [46, 53, 58], [50, 57, 62], [45, 52, 57], [41, 48, 53], [46, 53, 58], [40, 47, 52], [45, 52, 57]],
+      mel: [[[0, 76, 1.5], [1.5, 77, .5], [2, 76, 1], [3, 74, 1]], [[0, 70, 2], [2, 69, 2]], [[0, 74, 1], [1, 76, 1], [2, 81, 2]], [[0, 77, 1.5], [1.5, 76, 2.5]],
+            [[0, 69, 1], [1, 74, 1], [2, 76, 1], [3, 77, 1]], [[0, 76, 2], [2, 74, 1], [3, 70, 1]], [[0, 69, 1], [1, 70, 1], [2, 74, 2]], [[0, 69, 4]]]},
   };
   let ctx = null, out = null, pad = null, timer = null, next = 0, step = 0, on = false, bar = 0, T = TRACKS.waltz, rainNode = null;
   function voice(type, f, t, dur, vol, attack = .02, release = .6, dest = out) {
@@ -25,6 +30,7 @@
   }
   function lead(f, t, dur, vol) {
     if (T.tone === 'box') { voice('sine', f*2, t, dur*.5, vol*.8, .004, 1.8); voice('sine', f*4, t, dur*.2, vol*.12, .003, .6); }   // music box
+    else if (T.tone === 'koto') { voice('triangle', f, t, Math.min(dur, .5), vol, .002, 1.1); voice('sine', f*2, t, .12, vol*.35, .002, .35); voice('sawtooth', f, t, .05, vol*.08, .001, .15); }   // koto: bright pluck, long ring
     else if (T.tone === 'pluck') { voice('triangle', f, t, dur*.4, vol*.9, .005, .4); voice('sine', f*2, t, dur*.2, vol*.2, .004, .3); }
     else { voice('sine', f, t, dur, vol, .008, 1.4); voice('sine', f*2, t, dur*.4, vol*.18, .005, .5); voice('triangle', f, t, dur*.6, vol*.12, .01, .8); }   // soft piano
   }

@@ -14,6 +14,7 @@
 <title>Bingsu's Bakery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700&text=%E3%83%91%E3%83%B3&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/duotone/style.css">
 <style>
 :root{--bg:#f8efe3;--card:#fffdf8;--rust:#c96f5a;--line:#ecdcc8;--line2:#dcc6ab;--ink:#5d5049;--text:#5d5049;--muted:#9a8676;--accent:#f2b25c;--accent-d:#d98f2f;--good:#4c9a3c;--bad:#d9534f;--idle:#6f82b8;--panel:#fffaf2}
@@ -818,6 +819,7 @@ function drawNightWall(now) {
   const wx = 508, wy = 46, ww = 104, wh = 112;
   let g = ctx.createLinearGradient(0, wy + wh, 0, COUNTER_TOP); g.addColorStop(0, 'rgba(150,170,255,.16)'); g.addColorStop(1, 'rgba(150,170,255,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx + ww, wy + wh); ctx.lineTo(wx + ww - 30, COUNTER_TOP); ctx.lineTo(wx - 40, COUNTER_TOP); ctx.fill();
+  if (theme() === 'japan') { drawJapanWindow(now, true); return; }
   // the window: night sky, moon, stars
   ctx.save(); ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, 10); ctx.clip();
   g = ctx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#1b2350'); g.addColorStop(1, '#3d3a78'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
@@ -961,6 +963,7 @@ function drawHat(x, y) {
   shape('#f9e8d0', rr(-19, -10, 38, 17, 5), CINK, 3);
   ctx.fillStyle = '#f9e8d0'; ctx.fillRect(-17, -13, 34, 5);
   line([[-17, -4], [17, -7]], '#f6a988', 4);
+  if (theme() === 'japan') blossom(12, -6, 7, .3);
   ctx.restore();
 }
 
@@ -1100,6 +1103,7 @@ function draw(now, eff) {
   if (eff === 'distracted' && B.mood === 'sad') ctx.translate((Math.random() - .5)*4, (Math.random() - .5)*4);
   const st = stageOf(J());
   drawScene(now, eff, st);
+  drawThemeBack(now);
   if (night()) drawLamp();
   const y = lit(() => drawBaker(now, st));
   drawCounter(); drawOven(now, eff, st); drawProp(st, now); lit(() => drawArms(now, st, y));
@@ -1130,6 +1134,8 @@ function draw(now, eff) {
   drawTask();
   drawSign();
   drawVisitor(now);   // customers stand in front of everything on the counter
+  if (theme() === 'japan') drawPetals(now);
+  if (B.hello && B.hello.until > performance.now() && !B.bubble) { ctx.save(); ctx.globalAlpha = Math.min(1, (B.hello.until - performance.now())/400); bubble(B.hello.text, B.x - 95, B.y0 - 50, B.x - 45, false, '#c46a7a'); ctx.restore(); }
   drawNight();
   drawClosed(now);
   drawCelebration(now);
@@ -1230,7 +1236,7 @@ function storiesHTML() {
 function musicHTML() {
   const hrs = (S.life || 0)/3600;
   const rows = Object.entries(BakeryMusic.TRACKS).map(([id, t]) => { const ok = musicUnlocked(id), cur = curTrack() === id;
-    return `<div class="${ok ? 'ok' : ''}"><div class="ic"><i class="ph-duotone ph-${ok ? (cur && musicOn ? 'music-notes' : 'music-note-simple') : 'lock-simple'}"></i></div><div><b>${ok ? t.name : '???'}</b><small>${ok ? t.desc : `Focus ${Math.max(1, Math.ceil(t.hours - hrs))} more hour${Math.ceil(t.hours - hrs) > 1 ? 's' : ''} to unlock`}</small></div>${ok ? `<button data-track="${id}">${cur && musicOn ? '✓ Playing' : '▶ Play'}</button>` : ''}</div>`; }).join('');
+    return `<div class="${ok ? 'ok' : ''}"><div class="ic"><i class="ph-duotone ph-${ok ? (cur && musicOn ? 'music-notes' : 'music-note-simple') : 'lock-simple'}"></i></div><div><b>${ok ? t.name : '???'}</b><small>${ok ? t.desc : t.theme ? `Comes with the ${THEMES[t.theme].name} theme` : `Focus ${Math.max(1, Math.ceil(t.hours - hrs))} more hour${Math.ceil(t.hours - hrs) > 1 ? 's' : ''} to unlock`}</small></div>${ok ? `<button data-track="${id}">${cur && musicOn ? '✓ Playing' : '▶ Play'}</button>` : ''}</div>`; }).join('');
   const n = Object.keys(BakeryMusic.TRACKS).filter(musicUnlocked).length;
   return `<h2>Music</h2><p class="sub">${n} of ${Object.keys(BakeryMusic.TRACKS).length} pieces unlocked · new pieces unlock as you focus</p><div class="rew">${rows}</div>
     <p class="sub" style="margin-top:12px">${musicOn ? 'Music is on.' : 'Music is off.'} <button class="link" data-musictoggle="1">${musicOn ? 'Turn it off' : 'Turn it on'}</button></p>`;
@@ -1317,7 +1323,7 @@ $('sound').onclick = () => {
 // gentle background music (music.js): its own toggle, remembered, quiet, pauses when the app isn't on screen
 let musicOn = ls('focusbakery-music') === '1';
 const showMusic = () => tile($('musicBtn'), musicOn ? '🎶' : '🎵', musicOn ? 'Music on' : 'Music off');
-const musicUnlocked = id => (S.life || 0) >= BakeryMusic.TRACKS[id].hours*3600;
+const musicUnlocked = id => { const t = BakeryMusic.TRACKS[id]; return t.theme ? !!(S.owned || {})['theme_' + t.theme] : (S.life || 0) >= t.hours*3600; };
 const curTrack = () => S.track && BakeryMusic.TRACKS[S.track] && musicUnlocked(S.track) ? S.track : 'waltz';
 function syncMusic() { if (musicOn && !document.hidden && actx && actx.state !== 'closed') { if (actx.state !== 'running') actx.resume().then(syncMusic).catch(() => {}); else BakeryMusic.start(actx, curTrack()); } else BakeryMusic.stop(); }
 $('musicBtn').onclick = () => { musicOn = !musicOn; ls('focusbakery-music', musicOn ? '1' : '0'); showMusic(); if (musicOn) startAudio(); setTimeout(syncMusic, 100); };
@@ -1778,6 +1784,82 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (!document.hidden && Date.now() - lastInteract > 60e3) pullSave(); }, 30e3);
 renderAcctBtn();
 if (AUTH) api('/api/me').then(me => { adoptCode(me.code); pullSave(); }).catch(() => {});
+// ---- themes: a whole look for the bakery (decor drawn in code, menu names, a greeting and a song) ----
+const THEMES = {classic: {name: 'Classic bakery', desc: 'Cosy pastels and fairy lights', cost: 0, sw: '#f6c9c0'},
+  japan: {name: 'Japan', desc: 'A noren curtain, paper lanterns, cherry blossom and a view of Mt Fuji', cost: 80, sw: '#e9a3b4',
+    names: {bread: 'Shokupan', cake: 'Strawberry shortcake', cookies: 'Matcha cookies', muffins: 'Castella muffins'}, hello: 'Irasshaimase!'}};
+const theme = () => THEMES[S.theme] && (S.theme === 'classic' || (S.owned || {})['theme_' + S.theme]) ? S.theme : 'classic';
+function applyTheme() { const t = THEMES[theme()]; for (const [k, r] of Object.entries(RECIPES)) { r.base = r.base || r.name; r.name = (t.names || {})[k] || r.base; } }
+applyTheme();
+const TAU = Math.PI*2, SAKURA = '#f7b8c8', SAKURA_D = '#e98aa3', JINK = CINK;
+function blossom(x, y, r, a = 0) {   // a five-petal cherry blossom
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = SAKURA;
+  for (let i = 0; i < 5; i++) { ctx.rotate(TAU/5); ctx.beginPath(); ctx.ellipse(0, -r*.62, r*.42, r*.58, 0, 0, TAU); ctx.fill(); }
+  ctx.fillStyle = SAKURA_D; ctx.beginPath(); ctx.arc(0, 0, r*.28, 0, TAU); ctx.fill(); ctx.restore();
+}
+function drawJapanWindow(now, nt) {   // a round window (marumado) looking out at Mt Fuji
+  const cx = 560, cy = 104, r = 54;
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip();
+  let g = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+  if (nt) { g.addColorStop(0, '#1b2350'); g.addColorStop(1, '#4a3f7e'); } else { g.addColorStop(0, '#bfe2f5'); g.addColorStop(1, '#fde7dc'); }
+  ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r*2, r*2);
+  if (nt) { for (const [sx, sy, ph] of STARS) { ctx.globalAlpha = .45 + .55*Math.abs(Math.sin(now/900 + ph)); ctx.fillStyle = '#fff6d8'; ctx.fillRect(cx - r + sx*r*2, cy - r + sy*r*.9, 1.6, 1.6); } ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(cx + 22, cy - 26, 10, 0, TAU); ctx.fill(); ctx.fillStyle = '#262e5c'; ctx.beginPath(); ctx.arc(cx + 27, cy - 29, 8.5, 0, TAU); ctx.fill(); }
+  else { ctx.fillStyle = '#fff'; for (const [x, y, w] of [[cx - 30 + (now/400 % 140) - 20, cy - 30, 22], [cx + 10 + (now/700 % 140) - 70, cy - 40, 16]]) { ctx.beginPath(); ctx.ellipse(x, y, w, 5, 0, 0, TAU); ctx.fill(); } }
+  // Fuji
+  ctx.fillStyle = nt ? '#3c3f78' : '#8fa6d6'; ctx.beginPath(); ctx.moveTo(cx - 70, cy + 40); ctx.lineTo(cx - 12, cy - 14); ctx.quadraticCurveTo(cx, cy - 19, cx + 12, cy - 14); ctx.lineTo(cx + 70, cy + 40); ctx.fill();
+  ctx.fillStyle = nt ? '#d9dcf2' : '#fffdf8'; ctx.beginPath(); ctx.moveTo(cx - 12, cy - 14); ctx.quadraticCurveTo(cx, cy - 19, cx + 12, cy - 14); ctx.lineTo(cx + 22, cy - 4);
+  for (let i = 0; i <= 4; i++) ctx.lineTo(cx + 22 - i*11, cy - 4 + (i % 2 ? 6 : 0)); ctx.closePath(); ctx.fill();
+  // a row of blossom trees along the bottom
+  ctx.fillStyle = nt ? '#7a5a8e' : '#f4b6c6'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(cx - 55 + i*22, cy + 44 - (i % 2)*5, 16, 0, TAU); ctx.fill(); }
+  ctx.restore();
+  // frame and shoji lattice on the lower half
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip(); ctx.strokeStyle = nt ? 'rgba(60,40,50,.75)' : '#c79a6b'; ctx.lineWidth = 2;
+  for (const y of [cy + 28, cy + 42]) { ctx.beginPath(); ctx.moveTo(cx - r, y); ctx.lineTo(cx + r, y); ctx.stroke(); }
+  for (const x of [cx - 27, cx, cx + 27]) { ctx.beginPath(); ctx.moveTo(x, cy + 28); ctx.lineTo(x, cy + r); ctx.stroke(); } ctx.restore();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 3, 0, TAU); ctx.lineWidth = 8; ctx.strokeStyle = nt ? '#5b4458' : '#c79a6b'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, r + 7, 0, TAU); ctx.lineWidth = 2.5; ctx.strokeStyle = JINK; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r - 1, 0, TAU); ctx.stroke();
+}
+function drawNoren(now) {   // a split curtain over the doorway on the left, with パン (bread) on it
+  const x0 = 12, x1 = 150, top = 10, h = 62, n = 3, pw = (x1 - x0)/n;
+  for (let i = 0; i < n; i++) { const sw = Math.sin(now/1300 + i*1.3)*2.2, a = x0 + i*pw + 1.5, b = a + pw - 3;
+    shape('#3b4f86', () => { ctx.moveTo(a, top); ctx.lineTo(b, top); ctx.lineTo(b + sw, top + h); ctx.quadraticCurveTo((a + b)/2 + sw, top + h + 3, a + sw, top + h); ctx.closePath(); }, JINK, 2.5); }
+  ctx.fillStyle = '#fffaf2'; ctx.beginPath(); ctx.arc((x0 + x1)/2, top + 26, 15, 0, TAU); ctx.fill();
+  blossom((x0 + x1)/2, top + 26, 11, now/6000);
+  ctx.font = '700 15px "Zen Maru Gothic", Fredoka, system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fffaf2';
+  ctx.fillText('パ', x0 + pw/2 + Math.sin(now/1300)*1.5, top + 50); ctx.fillText('ン', x1 - pw/2 + Math.sin(now/1300 + 2.6)*1.5, top + 50); ctx.textAlign = 'start';
+  shape('#b98a5a', rr(x0 - 6, top - 5, x1 - x0 + 12, 7, 3.5), JINK, 2.5);   // the rod
+}
+function drawLanterns(now, nt) {   // red paper lanterns (chochin) that glow at night
+  for (const [x, y, s] of [[478, 46, 1], [186, 108, .8]]) { const sw = Math.sin(now/1600 + x)*.05;
+    ctx.save(); ctx.translate(x, 0); ctx.rotate(sw); line([[0, 0], [0, y - 20*s]], '#2a2230', 1.6);
+    if (nt) { const g = ctx.createRadialGradient(0, y, 0, 0, y, 60*s); g.addColorStop(0, 'rgba(255,170,90,.45)'); g.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = g; ctx.fillRect(-60*s, y - 60*s, 120*s, 120*s); }
+    shape('#3a2a2a', rr(-8*s, y - 22*s, 16*s, 5*s, 2), JINK, 2); shape('#3a2a2a', rr(-8*s, y + 17*s, 16*s, 5*s, 2), JINK, 2);
+    shape(nt ? '#ff7a5c' : '#e25d4f', () => ctx.ellipse(0, y, 17*s, 19*s, 0, 0, TAU), JINK, 2.5);
+    ctx.strokeStyle = nt ? 'rgba(150,40,30,.45)' : 'rgba(120,30,30,.35)'; ctx.lineWidth = 1.2;
+    for (const k of [-.55, 0, .55]) { ctx.beginPath(); ctx.ellipse(0, y + k*17*s, 16*s*Math.sqrt(1 - k*k*.9), 2.5*s, 0, 0, Math.PI); ctx.stroke(); }
+    if (nt) { ctx.fillStyle = 'rgba(255,230,170,.5)'; ctx.beginPath(); ctx.ellipse(-4*s, y - 3*s, 6*s, 9*s, 0, 0, TAU); ctx.fill(); }
+    ctx.restore(); }
+}
+function drawBranch(now) {   // a cherry branch reaching in from the top right corner
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#6b4a3f';
+  ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(660, 6); ctx.quadraticCurveTo(600, 20, 540, 14); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(596, 17); ctx.quadraticCurveTo(580, 34, 556, 40); ctx.stroke(); ctx.beginPath(); ctx.moveTo(560, 15); ctx.quadraticCurveTo(540, 6, 520, 10); ctx.stroke();
+  for (const [x, y, r] of [[540, 14, 7], [556, 40, 7], [522, 10, 6], [576, 30, 6], [612, 14, 7], [590, 22, 5], [548, 26, 5], [632, 10, 6], [568, 8, 5]]) blossom(x, y, r, x*.1 + Math.sin(now/1500 + x)*.08);
+}
+const PETALS = Array.from({length: 14}, () => [Math.random(), Math.random(), .6 + Math.random()*.8, Math.random()*TAU]);
+function drawPetals(now) {   // a few petals drifting down through the shop
+  const v = sceneView(), t = now/1000, vw = v.x1 - v.x0, y0 = Math.max(CAM.y0, -40), vh = Math.min(CAM.y0 + CAM.vh, H + 40) - y0;
+  for (const [px, py, sp, ph] of PETALS) { const k = (py + t*.035*sp) % 1, x = v.x0 + ((px - k*.35 + Math.sin(t*.8 + ph)*.03 + 2) % 1)*vw, y = y0 - 10 + k*(vh + 20);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(t*sp + ph); ctx.scale(1, .55 + .45*Math.sin(t*2*sp + ph)); ctx.globalAlpha = .85; ctx.fillStyle = SAKURA;
+    ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.6, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+}
+function drawThemeBack(now) {   // the theme's things on the wall, behind Bingsu
+  if (theme() !== 'japan') return;
+  const nt = night(); if (!nt) drawJapanWindow(now, false);
+  const fn = () => { drawNoren(now); drawBranch(now); }; nt ? lit(fn) : fn();
+  drawLanterns(now, nt);
+}
 // ---- kitchen skins (colour variations of your kitchen until layered artwork arrives) ----
 const SKINS = {classic:{name:'Classic', f:'none', sw:'#f6c9c0'}, mint:{name:'Mint', f:'hue-rotate(95deg) saturate(.9)', sw:'#c8e6cf'}, lavender:{name:'Lavender', f:'hue-rotate(250deg) saturate(.8)', sw:'#d9cdf0'},
   sky:{name:'Sky', f:'hue-rotate(180deg) saturate(.75)', sw:'#c9def2'}, honey:{name:'Honey', f:'hue-rotate(25deg) saturate(1.1)', sw:'#f4dcae'}, cocoa:{name:'Cocoa', f:'sepia(.45) saturate(1.2) brightness(.92)', sw:'#d7b89a'}};
@@ -1996,6 +2078,9 @@ function shopHTML() {
       ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? '✓ Showing' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
+    <b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
+      return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab;font-size:20px;color:#5d5049"><i class="ph-duotone ph-${k === 'japan' ? 'flower' : 'storefront'}"></i></span><b>${v.name}</b><small>${v.desc}</small>
+        ${own ? `<button data-themepick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button>` : `<button data-buytheme="${k}" ${S.coins < v.cost ? 'disabled' : ''}>🪙 ${v.cost}</button>`}</div>`; }).join('')}</div>
     <b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
     <b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
     <b>For the cat</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
@@ -2011,6 +2096,8 @@ $('case').addEventListener('click', e => {
     if (on && it) SHOP.outfit.filter(o => o.slot === it.slot).forEach(o => { S.equip[o.id] = false; });
     S.equip[id] = on; save(); openCase('shop'); }
   if (b.dataset.buyskin) { if (S.coins >= 40) { S.coins -= 40; (S.owned = S.owned || {})['skin_' + b.dataset.buyskin] = true; S.skin = b.dataset.buyskin; coinSound(); save(); renderSkins(); } openCase('shop'); }
+  if (b.dataset.buytheme) { const k = b.dataset.buytheme; if (S.coins >= THEMES[k].cost) { S.coins -= THEMES[k].cost; (S.owned = S.owned || {})['theme_' + k] = true; S.theme = k; applyTheme(); coinSound(); save(); } openCase('shop'); }
+  if (b.dataset.themepick) { S.theme = b.dataset.themepick; applyTheme(); save(); openCase('shop'); }
   if (b.dataset.skinpick) { S.skin = b.dataset.skinpick; save(); renderSkins(); openCase('shop'); }
   if (b.id === 'newsCopy') navigator.clipboard?.writeText(newsText()).then(() => { b.textContent = 'Copied ✓'; });
 });
@@ -2128,7 +2215,7 @@ const visStop = () => { const v = sceneView(); return Math.max(v.x0 + 95, Math.m
 function pickVisitor() {   // the waiting customer who has a rig, longest waiting first
   if (VIS) return;
   const o = (S.orders || []).filter(o => RIGS[o.c]).sort((a, b) => (b.story ? 1 : 0) - (a.story ? 1 : 0) || a.pat - b.pat)[0];
-  if (o) { VIS = {c:o.c, state:'enter', t:0, x:sceneView().x0 - 110}; if (o.story) { delete o.story; VIS.queuedStory = startStory; } }
+  if (o) { VIS = {c:o.c, state:'enter', t:0, x:sceneView().x0 - 110}; hello(); if (o.story) { delete o.story; VIS.queuedStory = startStory; } }
 }
 function visitorLeaves(c, why) { if (VIS && VIS.c === c && VIS.state !== 'leave') { VIS.state = why === 'served' ? 'served' : 'upset'; VIS.t = 0; } }
 let visLast = 0;
@@ -2164,7 +2251,9 @@ function drawVisitor(now) {
   if (V.state === 'invite') bubble(V.from ? 'You’ve been working so hard! Come sit with me? ☕' : 'Got a minute? Come sit with me! ☕', V.x + 70, feet - VIS_H*.95, V.x + 10, false, '#d98f2f');
 }
 
+function hello() { const h = THEMES[theme()].hello; if (h) B.hello = {text: h, until: performance.now() + 2800}; }
 function bringIn(c) {
+  hello();
   if (shopClosed) breakTouch = Date.now();   // visiting during a break keeps the bakery closed
   if (VIS && VIS.c === c) return;
   VIS = {c, state:'enter', t:0, x:sceneView().x0 - 110, puppet:!(S.orders || []).some(o => o.c === c)};
