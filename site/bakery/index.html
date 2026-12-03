@@ -343,9 +343,13 @@ const RECIPES = {
   pumpkin:     {name:'Pumpkin pie',     time:60*60, sell:24, unlock:0, batter:'#f2a65a', stages:[['mix',.3],['shape',.2],['bake',.5]], months:[9, 10], season:'🍂 Autumn'},
   gingerbread: {name:'Gingerbread',     time:30*60, sell:10, unlock:0, batter:'#d9a06a', stages:[['mix',.3],['shape',.3],['bake',.4]], months:[11, 0], season:'❄️ Winter'},
   hotcross:    {name:'Hot cross buns',  time:50*60, sell:18, unlock:0, batter:'#f0dcb0', stages:[['mix',.15],['knead',.25],['proof',.3],['bake',.3]], months:[2, 3], season:'🌷 Spring'},
-  tart:        {name:'Strawberry tart', time:70*60, sell:28, unlock:0, batter:'#f6e3bf', stages:[['mix',.3],['shape',.25],['bake',.45]], months:[5, 6], season:'🍓 Summer'}
+  tart:        {name:'Strawberry tart', time:70*60, sell:28, unlock:0, batter:'#f6e3bf', stages:[['mix',.3],['shape',.25],['bake',.45]], months:[5, 6], season:'🍓 Summer'},
+  // Japan theme treats: only on the menu while the Japan theme is on
+  taiyaki:     {name:'Taiyaki',   time:20*60, sell:6,  unlock:0, batter:'#f6e2b4', stages:[['mix',.3],['shape',.3],['bake',.4]], theme:'japan', season:'🌸 Japan'},
+  dorayaki:    {name:'Dorayaki',  time:30*60, sell:10, unlock:0, batter:'#f6e2b4', stages:[['mix',.35],['shape',.25],['bake',.4]], theme:'japan', season:'🌸 Japan'},
+  melonpan:    {name:'Melon pan', time:40*60, sell:14, unlock:0, batter:'#f8e7c2', stages:[['mix',.15],['knead',.25],['proof',.25],['bake',.35]], theme:'japan', season:'🌸 Japan'}
 };
-const inSeason = k => !RECIPES[k].months || RECIPES[k].months.includes(new Date().getMonth());
+const inSeason = k => { const R = RECIPES[k]; return (!R.theme || R.theme === theme()) && (!R.months || R.months.includes(new Date().getMonth())); };
 let lastStage = null;
 const STAGE = {mix:'Mixing', shape:'Shaping', knead:'Kneading', proof:'Proofing', bake:'Baking', frost:'Frosting'};
 const COUNTER_X = 340, OVEN_X = 420, PROP = {x:290, y:244};
@@ -398,7 +402,7 @@ function syncShared(d) {
   const b = d.block;
   if (b && !b.done && b.end > Date.now() && b.start !== S.blockStart) {   // Ritual started a focus block: bake to match its length
     S.blockStart = b.start;
-    const secs = (b.end - b.start)/1000, pick = Object.entries(RECIPES).filter(([, R]) => R.time <= secs + 60).sort((a, c) => c[1].time - a[1].time)[0];
+    const secs = (b.end - b.start)/1000, pick = Object.entries(RECIPES).filter(([k, R]) => inSeason(k) && R.time <= secs + 60).sort((a, c) => c[1].time - a[1].time)[0];
     const k = pick ? pick[0] : 'cookies';
     S.recipe = k; S.job = newJob(k); B.cool = null; lastStage = null; save(); renderRecipes();
     floats.push({x:W/2, y:120, text:`Focus block: ${RECIPES[k].name.toLowerCase()} time!`, t:0});
@@ -511,6 +515,7 @@ const CUSTOMERS = {
   cat:   {name:'Tango', lvl:2, rare:45, kind:'cat',      fav:'muffins',    lines:['One muffin, extra crumbly', 'Muffin o’clock!', 'Purrfect muffins, as always']},
   dot:   {name:'Mango',   lvl:3, rare:45, kind:'duck',     fav:'croissants', lines:['Croissants, s’il vous plaît', 'Flaky ones please', 'Croissants make my week']}
 };
+const JP_TREATS = [['taiyaki', 'A taiyaki, please! The little fish ones'], ['dorayaki', 'Dorayaki with lots of red bean, please'], ['melonpan', 'One melon pan, extra crunchy on top']];   // Japan theme orders
 const MAX_ORDERS = 3, BELL_MIN = 15;   // a customer for every 15 focused minutes
 function repStars() { return Math.max(0, Math.min(5, S.rep ?? 3)); }
 function spawnOrder(want) {
@@ -524,10 +529,10 @@ function spawnOrder(want) {
   const rare = pool.filter(([, c]) => c.rare); if (rare.length && Math.random() < .6) { pool = rare; floats.push({x:W/2, y:92, text:`✨ A rare visitor, for your ${fmt(streak)} focus streak!`, t:0}); }
   const weights = pool.map(([, c]) => ({cookies:5, muffins:4, bread:3, cake:1.5, croissants:1}[c.fav] * (c.fav === 'cake' || c.fav === 'croissants' ? .4 + repStars()/5 : 1)));
   let x = Math.random()*weights.reduce((a, b) => a + b, 0), i = 0; while ((x -= weights[i]) > 0) i++;
-  const [k, c] = pool[Math.min(i, pool.length - 1)], R = RECIPES[c.fav];
+  const [k, c] = pool[Math.min(i, pool.length - 1)], jp = theme() === 'japan' && Math.random() < .4 ? JP_TREATS[Math.floor(Math.random()*JP_TREATS.length)] : null, fav = jp ? jp[0] : c.fav, R = RECIPES[fav];
   const left = Math.max(0, RECIPES[S.job.r].time - S.job.p), pat = (left + (20 + Math.random()*15)*60)*patMult();   // farm-seconds: your current bake fits if you stay focused
-  S.orders.push({id:Date.now() + Math.random(), c:k, r:c.fav, pat, max:pat, tip:Math.round(R.sell*(.3 + repStars()*.12)*tipMult()), line:c.lines[Math.min(c.lines.length - 1, (S.friends?.[k] || 0) >> 1)]});
-  floats.push({x:W/2, y:110, text:`${c.name} is waiting (loves ${R.name.toLowerCase()})`, t:0});
+  S.orders.push({id:Date.now() + Math.random(), c:k, r:fav, pat, max:pat, tip:Math.round(R.sell*(.3 + repStars()*.12)*tipMult()), line:jp ? jp[1] : c.lines[Math.min(c.lines.length - 1, (S.friends?.[k] || 0) >> 1)]});
+  floats.push({x:W/2, y:110, text:jp ? `${c.name} would love some ${R.name.toLowerCase()}` : `${c.name} is waiting (loves ${R.name.toLowerCase()})`, t:0});
   chime(1); save();
 }
 function urgentOrder(r) { return (S.orders || []).filter(o => !r || o.r === r).sort((a, b) => a.pat - b.pat)[0]; }
@@ -686,7 +691,7 @@ const line = (pts, color = ink, lw = 3) => { ctx.beginPath(); ctx.moveTo(...pts[
 
 // baked goods, ~40px wide, baseline y=0
 const ITEMS = {}, RAWIMG = {}; for (const k of Object.keys(RECIPES)) { const im = new Image(); im.src = `items/${k}.png`; ITEMS[k] = im; }
-for (const k of ['pumpkin', 'gingerbread', 'hotcross', 'tart']) { const im = new Image(); im.src = `items/raw_${k}.png`; RAWIMG[k] = im; }
+for (const k of ['pumpkin', 'gingerbread', 'hotcross', 'tart', 'taiyaki', 'dorayaki', 'melonpan']) { const im = new Image(); im.src = `items/raw_${k}.png`; RAWIMG[k] = im; }
 const ART = {}; const art = (path) => ART[path] || (ART[path] = Object.assign(new Image(), {src:`art/${path}.png`})); const ok = im => im && im.complete && im.naturalWidth;
 // raw (unbaked) versions, drawn in the same style as your art
 function drawRaw(r, x, y, s = 1, o = {}) {
@@ -744,7 +749,7 @@ function drawBaking(r, x, y, s, k, burnt = 0, o = {}) {
 function drawItem(r, x, y, s = 1, burnt = 0, o = {}) {
   const im = ITEMS[r], raw = o.raw || 0, sx = o.sx || 1, sy = o.sy || 1;
   if (im && im.complete && im.naturalWidth) {   // your art
-    const w = ({cookies:46, bread:46, cake:40, croissants:48, pumpkin:46, gingerbread:50, hotcross:50, tart:46}[r] || 38)*s, h = w*im.naturalHeight/im.naturalWidth;
+    const w = ({cookies:46, bread:46, cake:40, croissants:48, pumpkin:46, gingerbread:50, hotcross:50, tart:46, taiyaki:52, dorayaki:48, melonpan:46}[r] || 38)*s, h = w*im.naturalHeight/im.naturalWidth;
     const f = [];
     if (raw) f.push(`saturate(${1 - .4*raw}) brightness(${1 + .1*raw})`);
     if (burnt) f.push(`brightness(${1 - burnt*.55}) sepia(${burnt*.8})`);
@@ -929,7 +934,7 @@ function drawProp(st, now) {
   const R = RECIPES[S.job.r], dry = Math.min(.6, S.job.ruin/RUIN_FAIL), dough = lerpC('#f6dfa8', '#c9ad86', dry);
   if (st.a === 'mix' && hasP('bowl')) {
     const bx = x - 12; prop('bowl', bx, y, BOWL_W);
-    const ry = BOWL_RIM(), batter = {cookies:'#f3d9a4', muffins:'#f6e3bf', bread:'#f8ead0', cake:'#f9cdd5', croissants:'#f6e3bf', pumpkin:'#f2a65a', gingerbread:'#d9a06a', hotcross:'#f6e3bf', tart:'#f6e3bf'}[S.job.r] || R.batter;
+    const ry = BOWL_RIM(), batter = {cookies:'#f3d9a4', muffins:'#f6e3bf', bread:'#f8ead0', cake:'#f9cdd5', croissants:'#f6e3bf', pumpkin:'#f2a65a', gingerbread:'#d9a06a', hotcross:'#f6e3bf', tart:'#f6e3bf', taiyaki:'#f6e2b4', dorayaki:'#f6e2b4', melonpan:'#f8e7c2'}[S.job.r] || R.batter;
     shape(lerpC(batter, '#c9ad86', dry), ell(bx, ry, 33, 7), CINK, 2.5);
     const dots = S.job.r === 'cookies' ? '#5a3520' : S.job.r === 'muffins' ? '#6b6bc0' : S.job.r === 'tart' ? '#e0533f' : S.job.r === 'hotcross' ? '#8a5a3c' : null;
     ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = lerpC(batter, '#8a6a4a', .35); ctx.lineWidth = 1.6; ctx.beginPath();   // swirl turning with the spoon
@@ -1307,7 +1312,7 @@ $('caseBtn').onclick = $('bakeryBtn').onclick = () => openCase('case');
 const fmt = s => { s = Math.floor(s); const h = s/3600|0, m = (s % 3600)/60|0; return h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`; };
 function renderRecipes() {
   $('recipes').innerHTML = '<small>Bake:</small>' + Object.entries(RECIPES).filter(([k]) => inSeason(k) || S.job.r === k).map(([k, r]) => {
-    const own = S.unlocked.includes(k) || r.months, img = ITEMS[k] && ITEMS[k].src ? `<img src="${ITEMS[k].src}" alt="">` : '<i class="ph-duotone ph-bread"></i>';
+    const own = S.unlocked.includes(k) || r.months || r.theme, img = ITEMS[k] && ITEMS[k].src ? `<img src="${ITEMS[k].src}" alt="">` : '<i class="ph-duotone ph-bread"></i>';
     return `<button data-k="${k}" class="rec ${S.recipe === k ? 'on' : ''} ${own ? '' : 'locked'}">${img}<span>${r.name}${r.season ? ` <small>${r.season.replace(/^\S+\s/, '')}</small>` : ''}</span><em>${own ? `${fmt(r.time/SPEED)} · ${r.sell} <i class="ph-duotone ph-coins"></i>` : `<i class="ph-duotone ph-lock-simple"></i> ${r.unlock} <i class="ph-duotone ph-coins"></i>`}</em></button>`;
   }).join('');
 }
@@ -2123,8 +2128,8 @@ $('case').addEventListener('click', e => {
     if (on && it) SHOP.outfit.filter(o => o.slot === it.slot).forEach(o => { S.equip[o.id] = false; });
     S.equip[id] = on; save(); openCase('shop'); }
   if (b.dataset.buyskin) { if (S.coins >= 40) { S.coins -= 40; (S.owned = S.owned || {})['skin_' + b.dataset.buyskin] = true; S.skin = b.dataset.buyskin; coinSound(); save(); renderSkins(); } openCase('shop'); }
-  if (b.dataset.buytheme) { const k = b.dataset.buytheme; if (S.coins >= THEMES[k].cost) { S.coins -= THEMES[k].cost; (S.owned = S.owned || {})['theme_' + k] = true; S.theme = k; applyTheme(); coinSound(); save(); } openCase('shop'); }
-  if (b.dataset.themepick) { S.theme = b.dataset.themepick; applyTheme(); save(); openCase('shop'); }
+  if (b.dataset.buytheme) { const k = b.dataset.buytheme; if (S.coins >= THEMES[k].cost) { S.coins -= THEMES[k].cost; (S.owned = S.owned || {})['theme_' + k] = true; S.theme = k; applyTheme(); renderRecipes(); coinSound(); save(); } openCase('shop'); }
+  if (b.dataset.themepick) { S.theme = b.dataset.themepick; applyTheme(); renderRecipes(); save(); openCase('shop'); }
   if (b.dataset.skinpick) { S.skin = b.dataset.skinpick; save(); renderSkins(); openCase('shop'); }
   if (b.id === 'newsCopy') navigator.clipboard?.writeText(newsText()).then(() => { b.textContent = 'Copied ✓'; });
 });
