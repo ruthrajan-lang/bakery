@@ -2016,7 +2016,8 @@ const SHOP = {
     {id:'red_beret', name:'Red beret', art:'outfit/red_beret', cost:40, slot:'head'}, {id:'strawberry_hat', name:'Strawberry hat', art:'outfit/strawberry_hat', cost:50, slot:'head'},
     {id:'flower_crown', name:'Flower crown', art:'outfit/flower_crown', cost:45, slot:'head'}, {id:'round_glasses', name:'Round glasses', art:'outfit/round_glasses', cost:35, slot:'face'},
     {id:'bow_tie', name:'Bow tie', art:'outfit/bow_tie', cost:30, slot:'neck'}, {id:'striped_scarf', name:'Striped scarf', art:'outfit/striped_scarf', cost:40, slot:'neck'},
-    {id:'pink_apron', name:'Pink apron', art:'outfit/pink_apron', cost:35, slot:'body'}, {id:'blue_apron_with_pocket', name:'Blue apron', art:'outfit/blue_apron_with_pocket', cost:35, slot:'body'}],
+    {id:'pink_apron', name:'Pink apron', art:'outfit/pink_apron', cost:35, slot:'body'}, {id:'blue_apron_with_pocket', name:'Blue apron', art:'outfit/blue_apron_with_pocket', cost:35, slot:'body'},
+    {id:'headband', name:'Hachimaki headband', art:'outfit/headband', cost:40, slot:'head'}, {id:'yukata', name:'Sakura yukata', art:'outfit/yukata', cost:60, slot:'body'}],
   upgrade: [
     {id:'oven', name:'Bigger oven', icon:'🔥', art:'upg/oven_double', cost:120, desc:'Bakes go 10% faster'}, {id:'window', name:'Display window', icon:'🪟', art:'upg/display_case', cost:100, desc:'Customers are 20% more patient'},
     {id:'tipjar', name:'Tip jar', icon:'🫙', art:'rew/coin_pile', cost:80, desc:'Tips are 25% bigger'}, {id:'mat', name:'Comfy mat', icon:'🧘', cost:90, desc:'23 seconds of grace instead of 15'}]
@@ -2097,7 +2098,7 @@ function drawGifts(now) {
   }
 }
 // outfits share the cat's 1278x1230 canvas; offsets are each layer's top-left there
-const OUTFIT_AT = {bow_tie:[539, 690], strawberry_hat:[369, 249], pink_apron:[391, 700], striped_scarf:[391, 709], blue_apron_with_pocket:[398, 700], red_beret:[538, 313], round_glasses:[427, 553], flower_crown:[408, 379]};
+const OUTFIT_AT = {bow_tie:[539, 690], strawberry_hat:[369, 249], pink_apron:[391, 700], striped_scarf:[391, 709], blue_apron_with_pocket:[398, 700], red_beret:[538, 313], round_glasses:[427, 553], flower_crown:[408, 379], headband:[363, 395], yukata:[299, 297]};
 function drawOutfitLayer(id) { const im = art('outfit/' + id), at = OUTFIT_AT[id]; if (!ok(im)) return; ctx.drawImage(im, (at[0] - SRC.cx)*SRC.s, (at[1] - SRC.cy)*SRC.s, im.naturalWidth*.4, im.naturalHeight*.4); }
 const worn = slot => SHOP.outfit.find(o => o.slot === slot && equipped(o.id));
 function drawOutfit() { for (const slot of ['body', 'neck', 'face']) { const o = worn(slot); if (o) drawOutfitLayer(o.id); } }
