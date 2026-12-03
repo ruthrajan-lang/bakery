@@ -607,14 +607,14 @@ function drawOrders(now) {
   const os = S.orders || []; VIEW = sceneView();
   if (!os.length) {   // nobody waiting: say when the next customer is due
     const t = TICKET(0), mins = Math.min(BELL_MIN, Math.max(1, Math.ceil((S.nextOrder || 0)/SPEED/60)));
-    line([[t.x - 10, 6], [t.x + 200, 6]], '#c99a6b', 4);
+    line([[VIEW.x0 - 4, 6], [VIEW.x1 + 4, 6]], '#c99a6b', 4);   // one rail right across the top: lanterns and the lamp hang from it
     ctx.save(); ctx.translate(t.x + t.w/2, t.y); ctx.globalAlpha = .85;
     shape('#fffdf7', rr(-t.w/2, 0, t.w, 44, 6), CINK, 2); shape('#c99a6b', rr(-6, -4, 12, 8, 2), CINK, 1.5);
     ctx.fillStyle = CINK; ctx.textAlign = 'center'; ctx.font = '600 10px system-ui'; ctx.fillText('No orders yet', 0, 18);
     ctx.font = '10px system-ui'; ctx.fillStyle = '#8a7768'; ctx.fillText(`🔔 ${mins}m of focus`, 0, 33); ctx.restore(); ctx.textAlign = 'start';
     return;
   } const t0 = TICKET(0), tl = TICKET(os.length - 1);
-  line([[t0.x - 10, 6], [Math.max(tl.x + tl.w + 10, t0.x + 200), 6]], '#c99a6b', 4);   // order rail
+  line([[VIEW.x0 - 4, 6], [VIEW.x1 + 4, 6]], '#c99a6b', 4);   // order rail, right across the top
   os.forEach((o, i) => {
     const {x, y, w, h} = TICKET(i), f = Math.max(0, o.pat/o.max), shake = 0, c = CUSTOMERS[o.c];
     ctx.save(); ctx.translate(x + w/2 + shake, y); ctx.rotate((i - 1)*.03);
@@ -818,6 +818,8 @@ function themeKitchen() {
   const sm = (a, b, v) => Math.max(0, Math.min(1, (v - a)/(b - a)));
   const hsl = i => { const r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn;
     if (dl < .03) return [0, 0, L]; let Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360; return [Hh, dl/(1 - Math.abs(2*L - 1)), L]; };
+  const hsl2 = (a, i) => { const r = a[i]/255, gg = a[i + 1]/255, b = a[i + 2]/255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn;
+    if (dl < .03) return [0, 0, L]; let Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360; return [Hh, dl/(1 - Math.abs(2*L - 1)), L]; };
   const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
   const pinkW = (Hh, S2, L) => sm(.12, .3, S2)*(1 - sm(10, 17, hd(Hh, 8)))*sm(.32, .45, L);
   // the pink in the picture is both the counter's frame and its door fronts: the frame is the one big connected area, doors are the panels inside it
@@ -831,19 +833,22 @@ function themeKitchen() {
   for (let q = 0; q < lab.length; q++) if (lab[q] === -2) { const [H1, S1, L1] = hsl((q + y0*w)*4); if (pinkW(H1, S1, L1) < .6) lab[q] = -1; }   // only unmatched pixels stay unlabelled
   const frame = sizes.indexOf(Math.max(...sizes)), isFrame = v => v === frame || edge[v];
   const labAt = (x, y) => { for (let r2 = 0; r2 <= 3; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const xx = x + dx, yy = y + dy - y0; if (xx < 0 || xx >= w || yy < 0 || yy >= h - y0) continue; const v = lab[yy*w + xx]; if (v >= 0) return v; } return frame; };
-  const kw = new Float32Array(w*h), orig = new Uint8ClampedArray(d);
+  const kw = new Float32Array(w*h), kt = new Uint8Array(w*h), orig = new Uint8ClampedArray(d);
   for (let y = WY - 40; y < h; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
     const i = q*4, [Hh, S2, L] = hsl(i); if (S2 === 0 || L < .12) continue;
     const wPink = pinkW(Hh, S2, L), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
     const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
     let o = null, k = 0;
-    if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
+    if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; kt[q] = 1; }        // green → soft indigo
     else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → wood like the knobs
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
   // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
-  for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kw[q] > .5 || (y < WY && mask[q])) continue;
-    const L = (Math.max(orig[i], orig[i + 1], orig[i + 2]) + Math.min(orig[i], orig[i + 1], orig[i + 2]))/510; if (L < .62) continue;
+  for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kt[q] === 1 || (y < WY && mask[q])) continue;
+    const [Ho, So, Lo] = hsl2(orig, i);
+    if (So > .08 && Lo > .45 && Ho > 38 && Ho < 140) { let g1 = false; for (let dy = -3; dy <= 3 && !g1; dy++) for (let dx = -3; dx <= 3; dx++) if (kt[q + dy*w + dx] === 1 && kw[q + dy*w + dx] > .6) { g1 = true; break; }
+      if (g1) { const o = hsl2rgb(224, .3, Lo*.8); for (let j = 0; j < 3; j++) d[i + j] = o[j]; continue; } }   // pale yellow-green specks between the indigo and its outline
+    if (kw[q] > .5) continue; const L = Lo; if (L < .62) continue;
     let best = -1, bk = .85; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = q + dy*w + dx; if (n >= 0 && n < kw.length && kw[n] > bk) { bk = kw[n]; best = n; } }
     if (best < 0) continue; const nb = best*4, LN = (Math.max(orig[nb], orig[nb + 1], orig[nb + 2]) + Math.min(orig[nb], orig[nb + 1], orig[nb + 2]))/510;
     if (Math.abs(L - LN) > .14) continue;   // only near-matching pale fringes, never a different part (like the cream oven panel)
@@ -869,6 +874,11 @@ function drawScene(now, eff, st) {
   if (nk) { ctx.drawImage(nk, 0, 0, W, H); drawNightWall(now); }
   else if (KITCHEN.complete && KITCHEN.naturalWidth) { ctx.filter = skinFilter(); ctx.drawImage(KIMG(), 0, 0, W, H); ctx.filter = 'none'; }
   else { ctx.fillStyle = '#fdf0df'; fillView(); }
+  if (srcImg) edgeSeams(srcImg, 190, !nk);
+}
+function edgeSeams(src, y, skin) {   // hide the picture's rounded counter ends where the counter carries on past the scene
+  const sc = src.width/W, seam = (sx, dx, w) => ctx.drawImage(src, sx*sc, y*sc, w*sc, (H - y)*sc, dx, y, w, H - y);
+  if (skin) ctx.filter = skinFilter(); if (CAM.x0 < 0) seam(161, 0, 10); if (CAM.x0 + CAM.vw > W) { seam(470, 625, 9); seam(470, 631, 9); } ctx.filter = 'none';
 }
 // ---- night kitchen: the room itself is re-coloured for evening (not dimmed on top), with a window, moon and string lights ----
 const night = () => document.body.classList.contains('night');
@@ -919,6 +929,7 @@ function drawCounter() {
     if (nk) ctx.drawImage(nk, 0, COUNTER_TOP*2, nk.width, nk.height - COUNTER_TOP*2, 0, COUNTER_TOP, W, H - COUNTER_TOP);
     else { const K = KIMG(), iw = K.width, ih = K.height, sy = COUNTER_TOP/H*ih;
       ctx.filter = skinFilter(); ctx.drawImage(K, 0, sy, iw, ih - sy, 0, COUNTER_TOP, W, H - COUNTER_TOP); ctx.filter = 'none'; }
+    edgeSeams(nk || KIMG(), COUNTER_TOP, !nk);
   } else shape('#f5d9b3', () => ctx.rect(-10, COUNTER_TOP, W + 20, H), ink, 3.5);
   // cooling rack with today's latest bakes
   shape('#fffaf2', rr(368, 236, 104, 9, 3), CINK, 2.5);
@@ -1109,9 +1120,9 @@ function drawArms(now, st, y) {
   else if (atCounter && st.a === 'shape' && S.job.r === 'muffins' && st.sp < .87) { const cx = P.x - 30 + (B.fillCup || 0)*30, tip = Math.sin(t*3); L = [cx + 6, P.y - 52 + tip*3]; tool = 'scoop'; }   // spooning batter into the next case
   else if (atCounter && st.a === 'shape') { const k = Math.abs(Math.sin(t*7))*4; L = [P.x - 14 + Math.sin(t*2)*16, P.y - 24 - k]; }
   else if (atCounter && st.a === 'frost') { L = [P.x + Math.sin(t*2)*16, P.y - 90 + Math.abs(Math.sin(t*6))*2]; tool = 'bag'; }
-  else if (st.a === 'bake' && !B.walking) {   // while it bakes: peek at the oven, check it with a mitt, hum a little tune
+  else if (st.a === 'bake' && !B.walking) {   // while it bakes: keep an eye on the timer, check the oven with a mitt, hum a little tune
     const ph = Math.floor(t/5) % 3, u = t % 5;
-    if (ph === 0) { R = [x + 40, y - 20 + Math.sin(t*2)*2]; L = [x - 22, y + 40]; tool = 'peek'; }   // paw at the brow, peeking at the oven
+    if (ph === 0) { L = [x - 46, COUNTER_TOP - 22 + Math.abs(Math.sin(t*2.4))*-3]; tool = 'timer'; }   // a paw on the kitchen timer, waiting for the ding
     else if (ph === 1) { R = [x + 58 + Math.sin(t*3)*4, y + 30 + Math.abs(Math.sin(t*3))*3]; tool = 'mitt'; }
     else { L = [x - 26 + Math.sin(t*3)*5, y + 30]; R = [x + 26 - Math.sin(t*3)*5, y + 30];
       for (let k = 0; k < 2; k++) { const z = (u/2.5 + k*.5) % 1; ctx.globalAlpha = Math.min(1, (1 - z)*2); ctx.fillStyle = '#c46a7a'; ctx.font = '700 16px Fredoka, system-ui'; ctx.fillText(k ? '♫' : '♪', x - 40 - z*12 + Math.sin(z*6)*4, y - 60 - z*30); } ctx.globalAlpha = 1; } }
@@ -1128,6 +1139,9 @@ function drawArms(now, st, y) {
   if (tool === 'scoop') { ctx.save(); ctx.translate(L[0], L[1]); ctx.rotate(-.5 + Math.sin(t*3)*.15);   // a spoon of batter, dripping into the case below
     line([[0, 0], [-14, 16]], CINK, 6); line([[0, 0], [-14, 16]], '#e8c08a', 3.5); shape('#e8c08a', () => ctx.ellipse(-18, 21, 7, 5, -.5, 0, Math.PI*2), CINK, 2); shape('#f6e3bf', () => ctx.ellipse(-18, 20, 5, 3, -.5, 0, Math.PI*2), null); ctx.restore();
     const dx = L[0] - 14, dy = L[1] + 24, len = 14 + Math.sin(t*6)*3; line([[dx, dy], [dx + 1, dy + len]], '#f6e3bf', 3); shape('#f6e3bf', () => ctx.arc(dx + 1, dy + len + 2, 2.4, 0, Math.PI*2), null); }
+  if (tool === 'timer') { const tx = x - 46, ty = COUNTER_TOP - 4;   // a little round kitchen timer on the counter
+    shape('#f39aa8', () => ctx.ellipse(tx, ty - 9, 11, 10, 0, 0, Math.PI*2), CINK, 2.5); shape('#fffaf2', () => ctx.ellipse(tx, ty - 9, 6.5, 6, 0, 0, Math.PI*2), CINK, 1.5);
+    const a = t*1.2; line([[tx, ty - 9], [tx + Math.sin(a)*4.5, ty - 9 - Math.cos(a)*4.5]], CINK, 1.6); }
   nub(...L, raised); nub(...R, raised);
   if (tool === 'mitt') { ctx.save(); ctx.translate(R[0], R[1]); shape('#f39aa8', () => { ctx.ellipse(0, 0, 13, 12, 0, 0, Math.PI*2); }, CINK, 3); shape('#f39aa8', () => ctx.ellipse(-11, -4, 5, 6, -.5, 0, Math.PI*2), CINK, 2.5); line([[-10, 9], [10, 9]], '#fff3f0', 3); ctx.restore(); }   // an oven mitt
   if (tool === 'bag' && hasP('bag')) { const bw = 28, bh = bw*PROPS.bag.naturalHeight/PROPS.bag.naturalWidth; ctx.save(); ctx.translate(L[0], L[1]); ctx.rotate(Math.sin(t*2)*.12); ctx.drawImage(PROPS.bag, -bw/2, -bh*.3, bw, bh); ctx.restore(); nub(...L, true); }
@@ -1165,7 +1179,7 @@ function lit(fn) {
 }
 function drawLamp() {   // a little pendant lamp hanging over the counter
   const {x, y} = LAMP;
-  line([[x, 0], [x, y - 18]], '#2a2230', 2);
+  line([[x, 6], [x, y - 18]], '#2a2230', 2);
   const g = ctx.createRadialGradient(x, y + 4, 0, x, y + 4, 90); g.addColorStop(0, 'rgba(255,190,100,.5)'); g.addColorStop(1, 'rgba(255,190,100,0)');
   ctx.fillStyle = g; ctx.fillRect(x - 90, y - 86, 180, 180);
   shape('#e8a86a', () => { ctx.moveTo(x - 7, y - 18); ctx.lineTo(x + 7, y - 18); ctx.lineTo(x + 24, y + 2); ctx.quadraticCurveTo(x, y + 7, x - 24, y + 2); ctx.closePath(); }, CINK, 2.5);
@@ -1918,7 +1932,7 @@ function drawNoren(now) {   // a split curtain over the doorway on the left, wit
 }
 function drawLanterns(now, nt) {   // red paper lanterns (chochin) that glow at night
   for (const [x, y, s] of [[484, 46, 1], [186, 108, .8]]) { const sw = Math.sin(now/1600 + x)*.05;
-    ctx.save(); ctx.translate(x, 0); ctx.rotate(sw); line([[0, 0], [0, y - 20*s]], '#2a2230', 1.6);
+    ctx.save(); ctx.translate(x, 6); ctx.rotate(sw); line([[0, 0], [0, y - 6 - 20*s]], '#2a2230', 1.6); ctx.translate(0, -6);
     if (nt) { const g = ctx.createRadialGradient(0, y, 0, 0, y, 60*s); g.addColorStop(0, 'rgba(255,170,90,.45)'); g.addColorStop(1, 'rgba(255,170,90,0)'); ctx.fillStyle = g; ctx.fillRect(-60*s, y - 60*s, 120*s, 120*s); }
     shape('#3a2a2a', rr(-8*s, y - 22*s, 16*s, 5*s, 2), JINK, 2); shape('#3a2a2a', rr(-8*s, y + 17*s, 16*s, 5*s, 2), JINK, 2);
     shape(nt ? '#ff7a5c' : '#e25d4f', () => ctx.ellipse(0, y, 17*s, 19*s, 0, 0, TAU), JINK, 2.5);
