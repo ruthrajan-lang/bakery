@@ -778,6 +778,32 @@ function drawItem(r, x, y, s = 1, burnt = 0, o = {}) {
 
 // ---- kitchen background (your art, 1672x941 source scaled to the 640x360 scene) ----
 const KITCHEN = new Image(); KITCHEN.src = 'kitchen.webp';
+// the kitchen picture for the current theme: Japan repaints the cabinets in hinoki wood and indigo, and the wall in plaster and shoji
+const KIMG = () => theme() === 'japan' && themeKitchen() || KITCHEN;
+function themeKitchen() {
+  if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null; if (themeKitchen.c) return themeKitchen.c;
+  const c = document.createElement('canvas'), w = c.width = KITCHEN.naturalWidth, h = c.height = KITCHEN.naturalHeight, g = c.getContext('2d');
+  g.drawImage(KITCHEN, 0, 0); const im = g.getImageData(0, 0, w, h), d = im.data, ky = h/H, wallY = COUNTER_TOP*ky, beam = 125*ky;
+  const hsl2rgb = (H2, S2, L2) => { const a = S2*Math.min(L2, 1 - L2), f = n => { const k = (n + H2/30) % 12; return 255*(L2 - a*Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
+  const wall = (x, y) => {   // plaster above a wooden rail, shoji paper and lattice below it
+    if (y < 7*ky) return [205, 166, 124];
+    if (y < beam) return [247, 236, 218];
+    if (y < beam + 6*ky) return [200, 160, 118];
+    const lx = x % (34*ky), ly = (y - beam) % (24*ky);
+    return lx < 2.2*ky || ly < 2.2*ky ? [214, 181, 140] : [253, 248, 238]; };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y*w + x)*4, r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255;
+    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn; if (dl < .02 && L < .5) continue;
+    const S2 = dl ? dl/(1 - Math.abs(2*L - 1)) : 0; let Hh = 0;
+    if (dl) Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360;
+    let o = null;
+    if (y < wallY) { const dist = Math.abs(d[i] - 254) + Math.abs(d[i + 1] - 239) + Math.abs(d[i + 2] - 217);
+      if (dist < 90) { const k = Math.min(1, 1.25 - dist/72), p = wall(x, y); o = p.map((v, j) => v*k + d[i + j]*(1 - k)); } }
+    if (!o && S2 > .3 && L > .45 && (Hh > 340 || Hh < 22)) o = hsl2rgb(30, .52, L - .1);          // pink → hinoki wood
+    else if (!o && S2 > .15 && L > .4 && Hh > 65 && Hh < 165) o = hsl2rgb(224, .38, L - .16);   // green → soft indigo
+    else if (!o && y >= wallY && S2 > .3 && L > .7 && Hh >= 22 && Hh < 55) o = hsl2rgb(34, .62, L - .05);   // counter top → pale wood
+    if (o) { d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; } }
+  g.putImageData(im, 0, 0); return themeKitchen.c = c;
+}
 const KS = 640/1672, COUNTER_TOP = 222;   // scene y where the counter's back edge starts
 function drawExtension(src) {   // wall, floor and more counter beyond the 640x360 kitchen
   const sc = src.width/W, g2 = src.getContext ? src.getContext('2d') : null;
@@ -792,19 +818,19 @@ function drawExtension(src) {   // wall, floor and more counter beyond the 640x3
 }
 function drawScene(now, eff, st) {
   const nk = night() && nightKitchen();
-  const srcImg = nk || (KITCHEN.complete && KITCHEN.naturalWidth ? KITCHEN : null);
+  const srcImg = nk || (KITCHEN.complete && KITCHEN.naturalWidth ? KIMG() : null);
   if (srcImg && (CAM.x0 < 0 || CAM.y0 < 0 || CAM.x0 + CAM.vw > W || CAM.y0 + CAM.vh > H)) { if (!nk) ctx.filter = skinFilter(); drawExtension(srcImg); ctx.filter = 'none'; }
   if (nk) { ctx.drawImage(nk, 0, 0, W, H); drawNightWall(now); }
-  else if (KITCHEN.complete && KITCHEN.naturalWidth) { ctx.filter = skinFilter(); ctx.drawImage(KITCHEN, 0, 0, W, H); ctx.filter = 'none'; }
+  else if (KITCHEN.complete && KITCHEN.naturalWidth) { ctx.filter = skinFilter(); ctx.drawImage(KIMG(), 0, 0, W, H); ctx.filter = 'none'; }
   else { ctx.fillStyle = '#fdf0df'; fillView(); }
 }
 // ---- night kitchen: the room itself is re-coloured for evening (not dimmed on top), with a window, moon and string lights ----
 const night = () => document.body.classList.contains('night');
 function nightKitchen() {
   if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null;
-  const key = S.skin || 'classic'; if (nightKitchen.k === key) return nightKitchen.c;
+  const key = (S.skin || 'classic') + theme(); if (nightKitchen.k === key) return nightKitchen.c;
   const c = document.createElement('canvas'), w = c.width = W*2, h = c.height = H*2, g = c.getContext('2d');
-  g.filter = skinFilter(); g.drawImage(KITCHEN, 0, 0, w, h); g.filter = 'none';
+  g.filter = skinFilter(); g.drawImage(KIMG(), 0, 0, w, h); g.filter = 'none';
   const im = g.getImageData(0, 0, w, h), d = im.data;
   for (let y = 0; y < h; y++) { const top = y/h, wall = y < COUNTER_TOP*2, dk = wall ? .62 + .38*Math.min(1, top*1.6) : 1;   // wall darker towards the ceiling
     for (let x = 0; x < w; x++) { const i = (y*w + x)*4, r = d[i], gg = d[i + 1], b = d[i + 2], l = (r + gg + b)/765;
@@ -845,8 +871,8 @@ function drawCounter() {
   if (KITCHEN.complete && KITCHEN.naturalWidth) {
     const nk = night() && nightKitchen();
     if (nk) ctx.drawImage(nk, 0, COUNTER_TOP*2, nk.width, nk.height - COUNTER_TOP*2, 0, COUNTER_TOP, W, H - COUNTER_TOP);
-    else { const iw = KITCHEN.naturalWidth, ih = KITCHEN.naturalHeight, sy = COUNTER_TOP/H*ih;
-      ctx.filter = skinFilter(); ctx.drawImage(KITCHEN, 0, sy, iw, ih - sy, 0, COUNTER_TOP, W, H - COUNTER_TOP); ctx.filter = 'none'; }
+    else { const K = KIMG(), iw = K.width, ih = K.height, sy = COUNTER_TOP/H*ih;
+      ctx.filter = skinFilter(); ctx.drawImage(K, 0, sy, iw, ih - sy, 0, COUNTER_TOP, W, H - COUNTER_TOP); ctx.filter = 'none'; }
   } else shape('#f5d9b3', () => ctx.rect(-10, COUNTER_TOP, W + 20, H), ink, 3.5);
   // cooling rack with today's latest bakes
   shape('#fffaf2', rr(368, 236, 104, 9, 3), CINK, 2.5);
