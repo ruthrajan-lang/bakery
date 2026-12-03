@@ -192,7 +192,7 @@ body.phone:not(.barOpen) #phoneBar{transform:translateY(calc(100% - 22px - env(s
 /* shop */
 #case .shophead{position:sticky;top:calc(-22px - env(safe-area-inset-top));z-index:2;background:inherit;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:calc(-22px - env(safe-area-inset-top)) 0 6px;padding:calc(12px + env(safe-area-inset-top)) 96px 10px 0}#case .shophead h2{margin:0}#case .shophead .tabs{margin:0}#case .coinpill{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(242,178,92,.22)}
 @media (max-height:520px){#case .shopc{padding:8px;gap:2px}#case .shopc img.ic{height:40px}#case .shopc small{min-height:0}#case .shopg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#case .shophead h2{font-size:20px}}
-#case .dressing{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}#case .dresswrap{position:sticky;top:70px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffaf2;border:2px solid #5d5049;border-radius:18px;padding:10px}#case #dress{position:static!important;width:100%!important;height:auto!important;aspect-ratio:1!important;border-radius:12px;border:0;box-shadow:none;margin:0!important}#case .dresswrap small{color:#8a7768}#case .shopc[data-try]{cursor:pointer}#case .shopc.try{outline:3px solid #f2b25c;outline-offset:1px}
+#case .dressing{display:grid;grid-template-columns:1fr 280px;gap:14px;align-items:start}#case .dresswrap{position:sticky;top:70px;display:flex;flex-direction:column;align-items:center;gap:6px;background:#fffaf2;border:2px solid #5d5049;border-radius:18px;padding:10px}#case #dress{position:static!important;width:100%!important;height:auto!important;aspect-ratio:480/560!important;border-radius:12px;border:0;box-shadow:none;margin:0!important}#case .dresswrap small{color:#8a7768}#case .shopc[data-try]{cursor:pointer}#case .shopc.try{outline:3px solid #f2b25c;outline-offset:1px}
 @media (max-width:640px){#case .dressing{grid-template-columns:1fr}#case .dresswrap{order:-1;top:56px;z-index:1;flex-direction:row;padding:6px}#case #dress{width:140px!important}}
 #case .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}
 #case .shopc{background:#fffaf2;border:2px solid #e3d2bd;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
@@ -2313,7 +2313,7 @@ function drawDressing(now) {   // the fitting room: Bingsu with whatever he's tr
   S.equip = {...keep}; for (const o of SHOP.outfit) S.equip[o.id] = TRY[o.slot] === o.id;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
   const bg = g.createRadialGradient(c.width/2, c.height*.62, 20, c.width/2, c.height*.62, c.width*.6); bg.addColorStop(0, '#fff3e3'); bg.addColorStop(1, '#f6dcc6'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
-  g.setTransform(k, 0, 0, k, -x0*k, -y0*k); ctx = g;
+  g.setTransform(k, 0, 0, k, -x0*k, -y0*k); ctx = g; g.fillStyle = 'rgba(93,80,73,.14)'; g.beginPath(); g.ellipse(B.x + 8, 278, 78, 10, 0, 0, 7); g.fill();   // a soft shadow to stand on
   try { const mood = B.mood; B.mood = 'happy'; drawBaker(now, stageOf(J())); B.mood = mood; } finally { ctx = main; S.equip = keep; }
   g.setTransform(1, 0, 0, 1, 0, 0); }
 function shopHTML() {   // the shop on its own, with tabs for each kind of thing
@@ -2337,7 +2337,7 @@ function shopAll() {
       return `<div class="shopc own"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${v.sw};background-size:12px 12px;border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><button data-floorpick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button></div>`; }).join('')}</div>
     <!--S:upgrades--><b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
     <!--S:decor--><button id="decoBtn" class="primary" style="margin:4px 0 10px"><i class="ph-duotone ph-arrows-out-cardinal"></i> Arrange decorations</button><b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
-    <!--S:outfits--><div class="dressing"><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div><div class="dresswrap"><canvas id="dress" width="480" height="480"></canvas><small>Tap an outfit to try it on</small><button id="tryReset">Back to what he’s wearing</button></div></div>
+    <!--S:outfits--><div class="dressing"><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div><div class="dresswrap"><canvas id="dress" width="480" height="560"></canvas><small>Tap an outfit to try it on</small><button id="tryReset">Back to what he’s wearing</button></div></div>
     <!--S:kitchen--><b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><small>Kitchen colour</small>
         ${own ? `<button data-skinpick="${k}" class="${(S.skin || 'classic') === k ? 'on' : ''}">${(S.skin || 'classic') === k ? '✓ Using' : 'Use'}</button>` : `<button data-buyskin="${k}" ${S.coins < 40 ? 'disabled' : ''}>🪙 40</button>`}</div>`; }).join('')}</div>
@@ -2345,6 +2345,7 @@ function shopAll() {
 }
 $('case').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.buy || b.dataset.equip) TRY = null;   // the fitting room follows what he's really wearing again
   if (b.dataset.buy) { buy(b.dataset.buy); openCase('shop'); }
   if (b.dataset.equip) { const id = b.dataset.equip, on = !equipped(id), it = SHOP.outfit.find(o => o.id === id); S.equip = S.equip || {};
     if (on && it) SHOP.outfit.filter(o => o.slot === it.slot).forEach(o => { S.equip[o.id] = false; });
