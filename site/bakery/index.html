@@ -723,8 +723,10 @@ function drawRaw(r, x, y, s = 1, o = {}) {
     const cs = '#f7b4bf';
     soft(() => { ctx.moveTo(-14, -15); ctx.lineTo(14, -15); ctx.lineTo(11.5, -1.5); ctx.quadraticCurveTo(11, 0, 9, 0); ctx.lineTo(-9, 0); ctx.quadraticCurveTo(-11, 0, -11.5, -1.5); ctx.closePath(); }, cs, '#ef9eab', null);
     ctx.strokeStyle = '#e88f9d'; ctx.lineWidth = 1.4; for (const k of [-7, -2.3, 2.3, 7]) { ctx.beginPath(); ctx.moveTo(k*1.05, -13); ctx.lineTo(k*.85, -2.5); ctx.stroke(); }
+    const fl = o.fill ?? 1; if (fl > .02) { ctx.save(); ctx.translate(0, -14); ctx.scale(1, fl); ctx.translate(0, 14);   // o.fill: how full the case is (0 = empty)
     soft(() => { ctx.moveTo(-15, -14); ctx.bezierCurveTo(-15, -23, -6, -26, 0, -25.5); ctx.bezierCurveTo(6, -26, 15, -23, 15, -14); ctx.quadraticCurveTo(10, -12.5, 5, -14); ctx.quadraticCurveTo(0, -12.5, -5, -14); ctx.quadraticCurveTo(-10, -12.5, -15, -14); ctx.closePath(); }, D, null, [-5, -21, 4.5, 2]);
-    for (const [a, b] of [[-6, -18], [4, -21], [8, -16], [-1, -15.5]]) { ctx.fillStyle = '#7d84c6'; ctx.beginPath(); ctx.arc(a, b, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(a - .7, b - .7, .7, 0, 7); ctx.fill(); }
+    ctx.restore(); }
+    if (fl > .9) for (const [a, b] of [[-6, -18], [4, -21], [8, -16], [-1, -15.5]]) { ctx.fillStyle = '#7d84c6'; ctx.beginPath(); ctx.arc(a, b, 2.2, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(a - .7, b - .7, .7, 0, 7); ctx.fill(); }
   } else if (r === 'bread') {   // a smooth rounded loaf of dough, dusted with flour; scored once it has risen
     soft(lump(0, -10, 22, 12, .7, .8), D, DS, [-8, -16, 7, 2.6]);
     ctx.fillStyle = 'rgba(255,255,255,.75)'; for (const [a, b] of [[-12, -12], [6, -17], [12, -9], [-2, -6], [16, -14]]) { ctx.beginPath(); ctx.arc(a, b, .9, 0, 7); ctx.fill(); }
@@ -1003,7 +1005,10 @@ function drawProp(st, now) {
     const pt = (now - (B.shapeAt || 0))/1000, pop = Math.sin(pt*14)*Math.exp(-pt*5)*.25;
     if (RAWIMG[S.job.r]) drawRaw(S.job.r, x, by, 1.25, {sx: 1 + pop*.5, sy: 1 - pop*.5});
     else if (S.job.r === 'cookies') drawRaw('cookies', x, by, 1.45, {n:Math.min(n, 3), sx: 1 + pop*.4, sy: 1 - pop*.4});
-    else for (let i = 0; i < Math.min(n, 3); i++) drawRaw(S.job.r, x - 30 + i*30, by, 1.05, i === Math.min(n, 3) - 1 ? {sx: 1 + pop, sy: 1 - pop} : {});
+    else {   // muffins: three empty cases, spooned full one at a time
+      const f3 = Math.min(1, st.sp*1.15)*3; B.fillCup = Math.min(2, Math.floor(f3)); B.fillAmt = f3 - B.fillCup;
+      for (let i = 0; i < 3; i++) { const fl = i < Math.floor(f3) ? 1 : i === Math.floor(f3) ? Math.min(1, (f3 - i)*1.1) : 0;
+        drawRaw(S.job.r, x - 30 + i*30, by, 1.05, i === Math.floor(f3) - 1 ? {sx: 1 + pop, sy: 1 - pop, fill: fl} : {fill: fl}); } }
   } else if (st.a === 'proof') {   // shaped raw loaf / croissant rising
     { const br = Math.sin(now/900)*.035; drawRaw(S.job.r, x, surface('board', x, y), 1.45, {sx:(.85 + .15*st.sp)*(1 - br*.5), sy:(.6 + .4*st.sp)*(1 + br), score: st.sp > .55}); }
   } else {
@@ -1101,11 +1106,12 @@ function drawArms(now, st, y) {
   else if (B.mood === 'annoyed' || B.mood === 'sad') { const w = B.mood === 'sad' ? 14 : 9; L = [x - 64, y - 6 + Math.sin(t*w)*8]; R = [x + 64, y - 6 + Math.cos(t*w)*8]; raised = true; }   // waving beside the head
   else if (atCounter && st.a === 'mix') { L = [P.x - 6 + Math.cos(t*5)*11, (hasP('bowl') ? BOWL_RIM() - 30 : P.y - 64) + Math.sin(t*5)*3]; tool = 'spoon'; }
   else if (atCounter && st.a === 'knead') { const k = Math.abs(Math.sin(t*4))*5; L = [P.x - 12, P.y - 24 + k]; R = [P.x + 14, P.y - 19 - k]; }
+  else if (atCounter && st.a === 'shape' && S.job.r === 'muffins' && st.sp < .87) { const cx = P.x - 30 + (B.fillCup || 0)*30, tip = Math.sin(t*3); L = [cx + 6, P.y - 52 + tip*3]; tool = 'scoop'; }   // spooning batter into the next case
   else if (atCounter && st.a === 'shape') { const k = Math.abs(Math.sin(t*7))*4; L = [P.x - 14 + Math.sin(t*2)*16, P.y - 24 - k]; }
   else if (atCounter && st.a === 'frost') { L = [P.x + Math.sin(t*2)*16, P.y - 90 + Math.abs(Math.sin(t*6))*2]; tool = 'bag'; }
-  else if (st.a === 'bake' && !B.walking) {   // while it bakes: wipe the counter, check the oven with a mitt, hum a little tune
+  else if (st.a === 'bake' && !B.walking) {   // while it bakes: peek at the oven, check it with a mitt, hum a little tune
     const ph = Math.floor(t/5) % 3, u = t % 5;
-    if (ph === 0) { L = [x - 40 + Math.cos(t*4)*14, COUNTER_TOP - 2 + Math.sin(t*4)*3]; tool = 'cloth'; }
+    if (ph === 0) { R = [x + 40, y - 20 + Math.sin(t*2)*2]; L = [x - 22, y + 40]; tool = 'peek'; }   // paw at the brow, peeking at the oven
     else if (ph === 1) { R = [x + 58 + Math.sin(t*3)*4, y + 30 + Math.abs(Math.sin(t*3))*3]; tool = 'mitt'; }
     else { L = [x - 26 + Math.sin(t*3)*5, y + 30]; R = [x + 26 - Math.sin(t*3)*5, y + 30];
       for (let k = 0; k < 2; k++) { const z = (u/2.5 + k*.5) % 1; ctx.globalAlpha = Math.min(1, (1 - z)*2); ctx.fillStyle = '#c46a7a'; ctx.font = '700 16px Fredoka, system-ui'; ctx.fillText(k ? '♫' : '♪', x - 40 - z*12 + Math.sin(z*6)*4, y - 60 - z*30); } ctx.globalAlpha = 1; } }
@@ -1119,7 +1125,9 @@ function drawArms(now, st, y) {
     const from = [q[0] + (x - q[0])*.08, Math.min(q[1] - 10, COUNTER_TOP - 8)];   // short stub straight up into the body
     line([from, q], CINK, 21); line([from, q], CAT, 15.5);
   }
-  if (tool === 'cloth') { ctx.save(); ctx.translate(L[0], L[1] + 4); ctx.rotate(Math.sin(t*4)*.2); shape(theme() === 'japan' ? '#8fa3d6' : '#9fd0e6', rr(-14, -6, 28, 12, 4), CINK, 2.5); line([[-8, -6], [-8, 6]], 'rgba(255,255,255,.7)', 2); ctx.restore(); }
+  if (tool === 'scoop') { ctx.save(); ctx.translate(L[0], L[1]); ctx.rotate(-.5 + Math.sin(t*3)*.15);   // a spoon of batter, dripping into the case below
+    line([[0, 0], [-14, 16]], CINK, 6); line([[0, 0], [-14, 16]], '#e8c08a', 3.5); shape('#e8c08a', () => ctx.ellipse(-18, 21, 7, 5, -.5, 0, Math.PI*2), CINK, 2); shape('#f6e3bf', () => ctx.ellipse(-18, 20, 5, 3, -.5, 0, Math.PI*2), null); ctx.restore();
+    const dx = L[0] - 14, dy = L[1] + 24, len = 14 + Math.sin(t*6)*3; line([[dx, dy], [dx + 1, dy + len]], '#f6e3bf', 3); shape('#f6e3bf', () => ctx.arc(dx + 1, dy + len + 2, 2.4, 0, Math.PI*2), null); }
   nub(...L, raised); nub(...R, raised);
   if (tool === 'mitt') { ctx.save(); ctx.translate(R[0], R[1]); shape('#f39aa8', () => { ctx.ellipse(0, 0, 13, 12, 0, 0, Math.PI*2); }, CINK, 3); shape('#f39aa8', () => ctx.ellipse(-11, -4, 5, 6, -.5, 0, Math.PI*2), CINK, 2.5); line([[-10, 9], [10, 9]], '#fff3f0', 3); ctx.restore(); }   // an oven mitt
   if (tool === 'bag' && hasP('bag')) { const bw = 28, bh = bw*PROPS.bag.naturalHeight/PROPS.bag.naturalWidth; ctx.save(); ctx.translate(L[0], L[1]); ctx.rotate(Math.sin(t*2)*.12); ctx.drawImage(PROPS.bag, -bw/2, -bh*.3, bw, bh); ctx.restore(); nub(...L, true); }
@@ -2585,10 +2593,18 @@ function breakTap(e) {
   return true;
 }
 const PURRS = ['purr~', 'mrrp!', '♡', 'prrrr', 'nya~', '*happy wiggle*'];
+// what Bingsu says when you poke him: a mix of general chatter and lines about what he's doing right now
+const POKE = ['Hehe, that tickles!', 'Mrrp! Hello!', 'You’re doing great today!', 'Boop! 🐾', 'My paws are all floury!', 'I’ll watch the oven, you keep going', 'Purrr… one more task?', 'Save me a crumb later!', 'I like baking with you', 'Nyaa~'];
+const POKE_STAGE = {mix: ['Stir, stir, stir…', 'No lumps allowed!'], knead: ['Kneading is my favourite part!', 'Push, fold, turn…'], proof: ['Shh… the dough is napping', 'It’s getting puffy!'], shape: ['Making them all the same size…', 'Nearly ready for the oven'], bake: ['Smells so good, doesn’t it?', 'Not long now!'], frost: ['A little more frosting…', 'Making it pretty']};
+function bingsuSays() {
+  const st = stageOf(S.job).a, pool = [...POKE, ...(POKE_STAGE[st] || []), ...(theme() === 'japan' ? ['Oishii!', 'Ganbatte!'] : [])];
+  let t; do t = pool[Math.random()*pool.length|0]; while (t === B.lastSay && pool.length > 1);
+  B.lastSay = t; B.hello = {text: t, until: performance.now() + 2600};
+}
 function petBingsu(x = B.x, y = 150) {
   breakTouch = Date.now(); B.mood = 'joy'; B.moodT = 1.3; petCount++;
   for (let i = 0; i < 6; i++) parts.push({x:x + (Math.random() - .5)*40, y:y - 10, vx:(Math.random() - .5)*60, vy:-50 - Math.random()*50, life:0, max:1.2, r:4 + Math.random()*3, color:'#f7a6b5', grow:2, heart:true});
-  floats.push({x:B.x + 60, y:120, text:PURRS[Math.random()*PURRS.length|0], t:0});
+  bingsuSays();
   const d = dayLog(); d.pets = (d.pets || 0) + 1;
   if (d.pets % 10 === 0 && (d.petCoins || 0) < 5) { d.petCoins = (d.petCoins || 0) + 1; S.coins++; floats.push({x:B.x, y:100, text:'Bingsu found a coin for you +1 🪙', t:0}); save(); }
 }
