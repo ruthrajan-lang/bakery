@@ -607,14 +607,12 @@ function drawOrders(now) {
   const os = S.orders || []; VIEW = sceneView();
   if (!os.length) {   // nobody waiting: say when the next customer is due
     const t = TICKET(0), mins = Math.min(BELL_MIN, Math.max(1, Math.ceil((S.nextOrder || 0)/SPEED/60)));
-    line([[VIEW.x0 - 4, 6], [VIEW.x1 + 4, 6]], '#c99a6b', 4);   // one rail right across the top: lanterns and the lamp hang from it
     ctx.save(); ctx.translate(t.x + t.w/2, t.y); ctx.globalAlpha = .85;
     shape('#fffdf7', rr(-t.w/2, 0, t.w, 44, 6), CINK, 2); shape('#c99a6b', rr(-6, -4, 12, 8, 2), CINK, 1.5);
     ctx.fillStyle = CINK; ctx.textAlign = 'center'; ctx.font = '600 10px system-ui'; ctx.fillText('No orders yet', 0, 18);
     ctx.font = '10px system-ui'; ctx.fillStyle = '#8a7768'; ctx.fillText(`🔔 ${mins}m of focus`, 0, 33); ctx.restore(); ctx.textAlign = 'start';
     return;
   } const t0 = TICKET(0), tl = TICKET(os.length - 1);
-  line([[VIEW.x0 - 4, 6], [VIEW.x1 + 4, 6]], '#c99a6b', 4);   // order rail, right across the top
   os.forEach((o, i) => {
     const {x, y, w, h} = TICKET(i), f = Math.max(0, o.pat/o.max), shake = 0, c = CUSTOMERS[o.c];
     ctx.save(); ctx.translate(x + w/2 + shake, y); ctx.rotate((i - 1)*.03);
@@ -1258,6 +1256,7 @@ function draw(now, eff) {
   if (eff === 'distracted' && B.mood === 'sad') ctx.translate((Math.random() - .5)*4, (Math.random() - .5)*4);
   const st = stageOf(J());
   drawScene(now, eff, st);
+  { const v = sceneView(); line([[v.x0 - 4, 6], [v.x1 + 4, 6]], '#c99a6b', 4); }   // the order rail across the top, behind plants and decorations (tickets hang in front)
   drawThemeBack(now);
   if (night()) drawLamp();
   const y = lit(() => drawBaker(now, st));
