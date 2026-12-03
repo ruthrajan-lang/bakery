@@ -305,6 +305,10 @@ const W = 640, H = 360, cv = $('c'); let ctx = cv.getContext('2d');
 // the camera: the 640x360 scene is fitted into the part of the screen not covered by the task bar,
 // and the kitchen is drawn on out to the screen's edges (wall above, floor below, more counter to the sides)
 const CAM = {k:1, x0:0, y0:0, vw:640, vh:360, rw:0, rh:0};
+// iOS safe areas (notch, rounded corners, home bar): measured once from a hidden probe
+const safeProbe = Object.assign(document.createElement('div'), {style: 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'});
+document.body.appendChild(safeProbe);
+const safeInsets = () => { const c = getComputedStyle(safeProbe); return {t: parseFloat(c.paddingTop) || 0, r: parseFloat(c.paddingRight) || 0, b: parseFloat(c.paddingBottom) || 0, l: parseFloat(c.paddingLeft) || 0}; };
 function fit() {
   const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
   const phone = document.body.classList.contains('phone'), bar = phone && document.getElementById('phoneBar');
@@ -313,9 +317,10 @@ function fit() {
     if (b.width >= r.width - 2) sh = Math.max(120, Math.min(r.height, b.top - r.top));      // bar along the bottom
     else sw = Math.max(200, Math.min(r.width, b.left - r.left)); }                          // bar along the right
   if (phone) for (const id of ['breakBar', 'invBar']) { const el = document.getElementById(id); if (el && !el.hidden) { const b = el.getBoundingClientRect(); if (b.height) sh = Math.max(120, Math.min(sh, b.top - r.top - 4)); } }   // keep friends above the bar
+  if (phone) { const si = safeInsets(); sl = si.l; st = si.t; sw -= si.l + (bar && sw < r.width ? 0 : si.r); sh -= si.t + (bar && sh < r.height ? 0 : si.b); }   // keep the kitchen out from under the notch and home bar
   if (phone) { const d = document.getElementById('dock'); if (d) document.body.style.setProperty('--dockh', Math.round(d.getBoundingClientRect().height) + 'px'); }
   const portrait = phone && sh > sw;
-  const k = portrait ? Math.min(sh/H, sw/(W*.7)) : Math.min(sh/H, sw/W);
+  const k = portrait ? Math.min(sh/H, sw/(W*.84)) : Math.min(sh/H, sw/W);
   const vw = r.width/k, vh = r.height/k, svw = sw/k, svh = sh/k;
   const x0 = svw < W ? (W - svw)*.92 - sl/k : -(svw - W)/2 - sl/k;      // narrow: show the right side (Bingsu and the oven); wide: centre it
   const y0 = -(svh - H)*.62 - st/k;                                    // more wall above than floor below
@@ -816,14 +821,15 @@ function themeKitchen() {
   // the pink in the picture is both the counter's frame and its door fronts: the frame is the one big connected area, doors are the panels inside it
   const y0 = WY - 40, lab = new Int32Array(w*(h - y0)).fill(-1), sizes = [], edge = [];
   for (let q0 = 0; q0 < lab.length; q0++) { if (lab[q0] >= 0) continue; const [H0, S0, L0] = hsl((q0 + y0*w)*4); if (pinkW(H0, S0, L0) < .6) { lab[q0] = -2; continue; }
-    const id = sizes.length; let n = 0, touch = false; const st2 = [q0]; lab[q0] = id;
-    while (st2.length) { const q = st2.pop(), x = q % w; n++; if (x < 3 || x > w - 4) touch = true;
+    const id = sizes.length; let n = 0, touch = false, x0 = w, x1 = 0; const st2 = [q0]; lab[q0] = id;
+    while (st2.length) { const q = st2.pop(), x = q % w; n++; if (x < 3 || x > w - 4) touch = true; if (x < x0) x0 = x; if (x > x1) x1 = x;
       for (const m of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) { if (m < 0 || m >= lab.length || lab[m] !== -1) continue; const [H1, S1, L1] = hsl((m + y0*w)*4);
         if (pinkW(H1, S1, L1) >= .6) { lab[m] = id; st2.push(m); } else lab[m] = -2; } }
-    sizes.push(n); edge.push(touch); }
+    sizes.push(n); edge.push(touch || (x1 - x0 < 30 && n > 600)); }   // edge pieces and thin side panels belong to the frame
   for (let q = 0; q < lab.length; q++) if (lab[q] === -2) { const [H1, S1, L1] = hsl((q + y0*w)*4); if (pinkW(H1, S1, L1) < .6) lab[q] = -1; }   // only unmatched pixels stay unlabelled
   const frame = sizes.indexOf(Math.max(...sizes)), isFrame = v => v === frame || edge[v];
   const labAt = (x, y) => { for (let r2 = 0; r2 <= 3; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const xx = x + dx, yy = y + dy - y0; if (xx < 0 || xx >= w || yy < 0 || yy >= h - y0) continue; const v = lab[yy*w + xx]; if (v >= 0) return v; } return frame; };
+  const kw = new Float32Array(w*h), orig = new Uint8ClampedArray(d);
   for (let y = WY - 40; y < h; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
     const i = q*4, [Hh, S2, L] = hsl(i); if (S2 === 0 || L < .12) continue;
     const wPink = pinkW(Hh, S2, L), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
@@ -832,7 +838,14 @@ function themeKitchen() {
     if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
     else if (wPink > 0) { o = isFrame(labAt(x, y)) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(342, .62*Math.min(1, S2/.6), L*.76); k = wPink; }   // frame → hinoki wood, door fronts → cerise
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
-    if (o) for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); }
+    if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
+  // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
+  for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kw[q] > .5 || (y < WY && mask[q])) continue;
+    const L = (Math.max(orig[i], orig[i + 1], orig[i + 2]) + Math.min(orig[i], orig[i + 1], orig[i + 2]))/510; if (L < .62) continue;
+    let best = -1, bk = .85; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = q + dy*w + dx; if (n >= 0 && n < kw.length && kw[n] > bk) { bk = kw[n]; best = n; } }
+    if (best < 0) continue; const nb = best*4, LN = (Math.max(orig[nb], orig[nb + 1], orig[nb + 2]) + Math.min(orig[nb], orig[nb + 1], orig[nb + 2]))/510;
+    if (Math.abs(L - LN) > .14) continue;   // only near-matching pale fringes, never a different part (like the cream oven panel)
+    for (let j = 0; j < 3; j++) d[i + j] = d[nb + j]; }
   g.putImageData(im, 0, 0); return themeKitchen.c = c;
 }
 const KS = 640/1672, COUNTER_TOP = 222;   // scene y where the counter's back edge starts
