@@ -2194,7 +2194,7 @@ function drawGifts(now) {
   }
 }
 // outfits share the cat's 1278x1230 canvas; offsets are each layer's top-left there
-const OUTFIT_AT = {bow_tie:[539, 690], strawberry_hat:[369, 249], pink_apron:[391, 700], striped_scarf:[391, 709], blue_apron_with_pocket:[398, 700], red_beret:[538, 313], round_glasses:[427, 553], flower_crown:[408, 379], headband:[363, 395], yukata:[299, 297]};
+const OUTFIT_AT = {bow_tie:[539, 725], strawberry_hat:[369, 249], pink_apron:[391, 700], striped_scarf:[391, 709], blue_apron_with_pocket:[398, 700], red_beret:[538, 313], round_glasses:[427, 553], flower_crown:[408, 379], headband:[363, 395], yukata:[299, 297]};
 function drawOutfitLayer(id) { const im = art('outfit/' + id), at = OUTFIT_AT[id]; if (!ok(im)) return; ctx.drawImage(im, (at[0] - SRC.cx)*SRC.s, (at[1] - SRC.cy)*SRC.s, im.naturalWidth*.4, im.naturalHeight*.4); }
 const worn = slot => SHOP.outfit.find(o => o.slot === slot && equipped(o.id));
 function drawOutfit() { for (const slot of ['body', 'neck', 'face']) { const o = worn(slot); if (o) drawOutfitLayer(o.id); } }
