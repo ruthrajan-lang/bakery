@@ -843,6 +843,16 @@ function themeKitchen() {
     else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → wood like the knobs
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
+  // 2b) the blue fronts: un-mix each edge pixel into "green + its neighbour" (outline ink, cream, oven glass) and swap only the green share, so edges stay crisp
+  { const G = [212, 226, 188], T = hsl2rgb(...(themeKitchen.door2 || [224, .38, .64])), PAL = [[78, 52, 40], [250, 242, 220], [170, 122, 90]], seed = new Uint8Array(w*h);
+    for (let q = (WY - 40)*w; q < w*h; q++) if (kt[q] === 1 && kw[q] > .85) seed[q] = 1;
+    for (let y = WY - 37; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
+      let near = seed[q]; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (seed[q + dy*w + dx]) { near = 1; break; } if (!near) continue;
+      const i = q*4, p = [orig[i], orig[i + 1], orig[i + 2]]; let best = null;
+      for (const B of PAL) { const v = G.map((g, j) => g - B[j]), u = p.map((c, j) => c - B[j]), a = Math.max(0, Math.min(1, (u[0]*v[0] + u[1]*v[1] + u[2]*v[2])/(v[0]*v[0] + v[1]*v[1] + v[2]*v[2])));
+        const r = p.map((c, j) => c - (a*G[j] + (1 - a)*B[j])), e = Math.hypot(...r); if (!best || e < best.e) best = {a, B, r, e}; }
+      if (best.e > 34 || best.a < .04) continue; kt[q] = 1; kw[q] = Math.max(kw[q], best.a);
+      for (let j = 0; j < 3; j++) d[i + j] = best.a*T[j] + (1 - best.a)*best.B[j] + best.r[j]*.6; } }
   // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
   for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kt[q] === 1 || (y < WY && mask[q])) continue;
     const [Ho, So, Lo] = hsl2(orig, i);
