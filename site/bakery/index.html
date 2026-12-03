@@ -114,7 +114,7 @@ button.check:hover{border-color:#4c9a3c;background:#eef8ea}button.check:hover::a
 #case .close{right:max(14px, calc(50vw - 520px))}
 #case[hidden]{display:none}
 #case h2{margin:0 0 4px;font-size:24px}#case .sub{color:#8a7768;margin:0 0 14px}
-#case .close{position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;background:#fffaf2;color:#5d5049;border-color:#5d5049}
+#case .close{z-index:3;position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;background:#fffaf2;color:#5d5049;border-color:#5d5049}
 #case .shelf{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:64px;padding:10px 12px 6px;border-bottom:8px solid #d9a066;border-radius:6px;background:#fff6ea;margin-bottom:18px}
 #case .shelf img{height:46px}
 #case .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
@@ -189,6 +189,8 @@ body.phone:not(.barOpen) #phoneBar{transform:translateY(calc(100% - 22px - env(s
 .kpi.goal.done .fg{stroke:var(--good)}.kpi.goal:hover{background:none}
 .kpi.lvl i{display:block;width:120px;height:6px;border-radius:3px;background:#f1e2cf;margin:5px 0 3px;overflow:hidden}.kpi.lvl u{display:block;height:100%;background:var(--accent)}
 /* shop */
+#case .shophead{position:sticky;top:calc(-22px - env(safe-area-inset-top));z-index:2;background:inherit;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:calc(-22px - env(safe-area-inset-top)) 0 6px;padding:calc(12px + env(safe-area-inset-top)) 96px 10px 0}#case .shophead h2{margin:0}#case .shophead .tabs{margin:0}#case .coinpill{font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(242,178,92,.22)}
+@media (max-height:520px){#case .shopc{padding:8px;gap:2px}#case .shopc img.ic{height:40px}#case .shopc small{min-height:0}#case .shopg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}#case .shophead h2{font-size:20px}}
 #case .shopg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:8px 0 18px}
 #case .shopc{background:#fffaf2;border:2px solid #e3d2bd;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
 #case .shopc.own{border-color:#5d5049}#case .shopc img.ic{height:56px;max-width:100px;object-fit:contain}#case .shopc .ic{font-size:34px;line-height:1.1}#case .shopc small{color:#8a7768;min-height:2.4em}
@@ -2133,7 +2135,7 @@ function drawCurtains() {   // curtains, a rod and a scalloped valance on the cl
 }
 function drawDecor(now, wall) {   // wall=true: things on the wall (drawn behind Bingsu); otherwise counter and floor things, in front
   const items = [...SHOP.decor, ...Object.values(GIFTS)].filter(it => equipped(it.id) && (it.curtains ? wall : wall ? it.at && it.at[1] < COUNTER_TOP : !(it.at && it.at[1] < COUNTER_TOP) || !SHOP.decor.includes(it)));
-  if (wall) { for (const it of items) { if (it.curtains) { drawCurtains(); continue; } const im = it.art && art(it.art); if (ok(im)) { const [x, y, w] = it.at, h = w*im.naturalHeight/im.naturalWidth; ctx.drawImage(im, x - w/2, y - h, w, h); } } return; }
+  if (wall) { items.sort((a, b) => !!b.curtains - !!a.curtains); for (const it of items) { if (it.curtains) { drawCurtains(); continue; } const im = it.art && art(it.art); if (ok(im)) { const [x, y, w] = it.at, h = w*im.naturalHeight/im.naturalWidth; ctx.drawImage(im, x - w/2, y - h, w, h); } } return; }
   items.sort((a, b) => (a.id === 'rug' ? -1 : 0) - (b.id === 'rug' ? -1 : 0));
   for (const it of items) {
     const im = it.art && art(it.art);
@@ -2276,11 +2278,12 @@ function shopHTML() {   // the shop on its own, with tabs for each kind of thing
   all.split('<!--S:').slice(1).forEach(p => { const i = p.indexOf('-->'), k = p.slice(0, i); parts[k] = (parts[k] || '') + p.slice(i + 3); });
   const T = [['outfits', 'ph-t-shirt', 'Outfits'], ['decor', 'ph-plant', 'Decorations'], ['kitchen', 'ph-paint-roller', 'Kitchen'], ['upgrades', 'ph-arrow-fat-up', 'Upgrades']];
   if (!parts[shopTab]) shopTab = 'outfits';
-  return head + `<div class="tabs">${T.map(([k, ic, l]) => `<button data-stab="${k}" class="${shopTab === k ? 'on' : ''}"><i class="ph-duotone ${ic}"></i> ${l}</button>`).join('')}</div>` + parts[shopTab];
+  let body = parts[shopTab]; const hd = /<b>[^<]*<\/b>(?=<div class="shopg">)/g; if ((body.match(hd) || []).length === 1) body = body.replace(hd, '');   // one section: the tab already names it
+  return `<div class="shophead"><h2>Shop</h2><span class="coinpill" title="Earn coins by baking, serving customers and closing your daily ring">🪙 ${S.coins}</span><div class="tabs">${T.map(([k, ic, l]) => `<button data-stab="${k}" class="${shopTab === k ? 'on' : ''}"><i class="ph-duotone ${ic}"></i> ${l}</button>`).join('')}</div></div>` + body;
 }
 function shopAll() {
   const card = (it, kind) => { const own = owned(it.id), on = equipped(it.id);
-    return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b><small>${it.desc || ({decor:'Decoration', outfit:'For Bingsu'}[kind])}</small>
+    return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b>${it.desc ? `<small>${it.desc}</small>` : ''}
       ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? 'Hide' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
