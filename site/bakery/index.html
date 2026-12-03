@@ -792,6 +792,7 @@ function drawItem(r, x, y, s = 1, burnt = 0, o = {}) {
 const KITCHEN = new Image(); KITCHEN.src = 'kitchen.webp';
 // the kitchen picture for the current theme: Japan repaints the cabinets in cerise and indigo, and the wall in plaster and shoji
 const KIMG = () => theme() === 'japan' && themeKitchen() || KITCHEN;
+const DOOR2 = [38, .6, .93];   // the second cupboard colour (was green in the picture): cream
 function themeKitchen() {
   if (!KITCHEN.complete || !KITCHEN.naturalWidth) return null; if (themeKitchen.c) return themeKitchen.c;
   const c = document.createElement('canvas'), w = c.width = KITCHEN.naturalWidth, h = c.height = KITCHEN.naturalHeight, g = c.getContext('2d');
@@ -844,7 +845,7 @@ function themeKitchen() {
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
   // 2b) the blue fronts: un-mix each edge pixel into "green + its neighbour" (outline ink, cream, oven glass) and swap only the green share, so edges stay crisp
-  { const G = [212, 226, 188], T = hsl2rgb(...(themeKitchen.door2 || [224, .38, .64])), PAL = [[78, 52, 40], [250, 242, 220], [170, 122, 90]], seed = new Uint8Array(w*h);
+  { const G = [212, 226, 188], T = hsl2rgb(...(themeKitchen.door2 || DOOR2)), PAL = [[78, 52, 40], [250, 242, 220], [170, 122, 90]], seed = new Uint8Array(w*h);
     for (let q = (WY - 40)*w; q < w*h; q++) if (kt[q] === 1 && kw[q] > .85) seed[q] = 1;
     for (let y = WY - 37; y < h - 3; y++) for (let x = 3; x < w - 3; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
       let near = seed[q]; for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3; dx++) if (seed[q + dy*w + dx]) { near = 1; break; } if (!near) continue;
@@ -857,7 +858,7 @@ function themeKitchen() {
   for (let y = WY - 40; y < h; y++) for (let x = 2; x < w - 2; x++) { const q = y*w + x, i = q*4; if (kt[q] === 1 || (y < WY && mask[q])) continue;
     const [Ho, So, Lo] = hsl2(orig, i);
     if (So > .08 && Lo > .45 && Ho > 38 && Ho < 140) { let g1 = false; for (let dy = -3; dy <= 3 && !g1; dy++) for (let dx = -3; dx <= 3; dx++) if (kt[q + dy*w + dx] === 1 && kw[q + dy*w + dx] > .6) { g1 = true; break; }
-      if (g1) { const o = hsl2rgb(224, .3, Lo*.8); for (let j = 0; j < 3; j++) d[i + j] = o[j]; continue; } }   // pale yellow-green specks between the indigo and its outline
+      if (g1) { const o = hsl2rgb(...(themeKitchen.door2 || DOOR2)); for (let j = 0; j < 3; j++) d[i + j] = o[j]; continue; } }   // pale yellow-green specks between the indigo and its outline
     if (kw[q] > .5) continue; const L = Lo; if (L < .62) continue;
     let best = -1, bk = .85; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const n = q + dy*w + dx; if (n >= 0 && n < kw.length && kw[n] > bk) { bk = kw[n]; best = n; } }
     if (best < 0) continue; const nb = best*4, LN = (Math.max(orig[nb], orig[nb + 1], orig[nb + 2]) + Math.min(orig[nb], orig[nb + 1], orig[nb + 2]))/510;
@@ -866,12 +867,25 @@ function themeKitchen() {
   g.putImageData(im, 0, 0); return themeKitchen.c = c;
 }
 const KS = 640/1672, COUNTER_TOP = 222;   // scene y where the counter's back edge starts
+function cedarFloor() {   // Japan theme: cedar floorboards below the counter, staggered joints and a soft grain
+  const x0 = Math.floor(CAM.x0) - 2, x1 = CAM.x0 + CAM.vw + 2, y1 = CAM.y0 + CAM.vh + 2, bh = 13, tones = ['#d9ad80', '#cfa071', '#dfb689', '#d4a677'];
+  for (let r = 0, y = H - 1; y < y1; r++, y += bh) {
+    const len = 96, off = (r*37) % len;
+    for (let bx = x0 - ((x0 - off) % len + len) % len, k = 0; bx < x1; bx += len, k++) {
+      const n = Math.abs(Math.round(bx/len)*7 + r*3) % 4;
+      ctx.fillStyle = tones[n]; ctx.fillRect(bx, y, len, bh);
+      ctx.strokeStyle = 'rgba(150,100,64,.28)'; ctx.lineWidth = .8; ctx.beginPath();
+      for (const g of [.3, .62]) { const gy = y + bh*g; ctx.moveTo(bx + 6, gy); ctx.bezierCurveTo(bx + 30, gy - 1.5, bx + 60, gy + 1.5, bx + len - 6, gy); } ctx.stroke();
+      ctx.fillStyle = '#a8794f'; ctx.fillRect(bx, y, 1.2, bh); }
+    ctx.fillStyle = '#a8794f'; ctx.fillRect(x0, y + bh - 1.2, x1 - x0, 1.2); }
+}
 function drawExtension(src) {   // wall, floor and more counter beyond the 640x360 kitchen
   const sc = src.width/W, g2 = src.getContext ? src.getContext('2d') : null;
   const px = (x, y) => { if (!drawExtension.cache || drawExtension.cache.src !== src) { const c = document.createElement('canvas'); c.width = W; c.height = H; const cc = c.getContext('2d'); cc.drawImage(src, 0, 0, W, H); drawExtension.cache = {src, cc}; }
     const d = drawExtension.cache.cc.getImageData(x, y, 1, 1).data; return `rgb(${d[0]},${d[1]},${d[2]})`; };
   if (CAM.y0 < 0) { ctx.fillStyle = px(W/2, 4); ctx.fillRect(CAM.x0 - 2, CAM.y0 - 2, CAM.vw + 4, -CAM.y0 + 3); }
-  if (CAM.y0 + CAM.vh > H) { ctx.fillStyle = px(W*.4, H - 3); ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3);   // floor
+  if (CAM.y0 + CAM.vh > H && theme() === 'japan') { cedarFloor(); if (night()) { ctx.fillStyle = 'rgba(52,38,78,.6)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3); } ctx.fillStyle = 'rgba(93,80,73,.16)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, 7); }
+  else if (CAM.y0 + CAM.vh > H) { ctx.fillStyle = px(W*.4, H - 3); ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, CAM.y0 + CAM.vh - H + 3);   // floor
     ctx.fillStyle = 'rgba(93,80,73,.1)'; ctx.fillRect(CAM.x0 - 2, H - 1, CAM.vw + 4, 6); }
   const slice = (sx0, sx1, dx) => ctx.drawImage(src, sx0*sc, 0, (sx1 - sx0)*sc, src.height, dx, 0, sx1 - sx0, H);
   for (let x = 0; x > CAM.x0 - 2; ) { const w = 150; x -= w; slice(10, 10 + w, x); }   // a pink cabinet unit, repeated to the left
