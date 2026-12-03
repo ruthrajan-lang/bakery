@@ -2268,7 +2268,7 @@ function shopHTML() {   // the shop on its own, with tabs for each kind of thing
 function shopAll() {
   const card = (it, kind) => { const own = owned(it.id), on = equipped(it.id);
     return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b><small>${it.desc || ({decor:'Decoration', outfit:'For Bingsu'}[kind])}</small>
-      ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? '✓ Showing' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
+      ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? 'Hide' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
     <!--S:kitchen--><b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
@@ -2282,7 +2282,7 @@ function shopAll() {
     <!--S:kitchen--><b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><small>Kitchen colour</small>
         ${own ? `<button data-skinpick="${k}" class="${(S.skin || 'classic') === k ? 'on' : ''}">${(S.skin || 'classic') === k ? '✓ Using' : 'Use'}</button>` : `<button data-buyskin="${k}" ${S.coins < 40 ? 'disabled' : ''}>🪙 40</button>`}</div>`; }).join('')}</div>
-    ${gifts.length ? `<!--S:decor--><b>Gifts from friends</b><div class="shopg">${gifts.map(g => `<div class="shopc own"><span class="ic">${g.icon}</span><b>${g.name}</b><small>Gift</small><button data-equip="${g.id}" class="${equipped(g.id) ? 'on' : ''}">${equipped(g.id) ? '✓ Showing' : 'Show'}</button></div>`).join('')}</div>` : ''}`;
+    ${gifts.length ? `<!--S:decor--><b>Gifts from friends</b><div class="shopg">${gifts.map(g => `<div class="shopc own"><span class="ic">${g.icon}</span><b>${g.name}</b><small>Gift</small><button data-equip="${g.id}" class="${equipped(g.id) ? 'on' : ''}">${equipped(g.id) ? 'Hide' : 'Show'}</button></div>`).join('')}</div>` : ''}`;
 }
 $('case').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
