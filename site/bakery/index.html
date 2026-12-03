@@ -796,17 +796,30 @@ function themeKitchen() {
     if (y < beam + 6*ky) return [200, 160, 118];
     const lx = x % (34*ky), ly = (y - beam) % (24*ky);
     return lx < 2.2*ky || ly < 2.2*ky ? [214, 181, 140] : [253, 248, 238]; };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y*w + x)*4, r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255;
-    const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn; if (dl < .02 && L < .5) continue;
-    const S2 = dl ? dl/(1 - Math.abs(2*L - 1)) : 0; let Hh = 0;
-    if (dl) Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360;
-    let o = null;
-    if (y < wallY) { const dist = Math.abs(d[i] - 254) + Math.abs(d[i + 1] - 239) + Math.abs(d[i + 2] - 217);
-      if (dist < 90) { const k = Math.min(1, 1.25 - dist/72), p = wall(x, y); o = p.map((v, j) => v*k + d[i + j]*(1 - k)); } }
-    if (!o && S2 > .3 && L > .45 && (Hh > 340 || Hh < 22)) o = hsl2rgb(30, .52, L - .1);          // pink → hinoki wood
-    else if (!o && S2 > .15 && L > .4 && Hh > 65 && Hh < 165) o = hsl2rgb(224, .38, L - .16);   // green → soft indigo
-    else if (!o && y >= wallY && S2 > .3 && L > .7 && Hh >= 22 && Hh < 55) o = hsl2rgb(34, .62, L - .05);   // counter top → pale wood
-    if (o) { d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; } }
+  // 1) the wall: flood-fill the cream plaster from the top so cupboards and the oven panel are never touched
+  const WY = Math.floor(wallY), mask = new Uint8Array(w*WY), cd = i => Math.abs(d[i] - 254) + Math.abs(d[i + 1] - 239) + Math.abs(d[i + 2] - 217), st = [];
+  for (let x = 0; x < w; x++) if (cd(x*4) < 48) { mask[x] = 1; st.push(x); }
+  while (st.length) { const q = st.pop(), x = q % w, y = (q - x)/w;
+    for (const n of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < WY - 1 ? q + w : -1]) if (n >= 0 && !mask[n] && cd(n*4) < 48) { mask[n] = 1; st.push(n); } }
+  for (let y = 0; y < WY; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (mask[q] !== 1) continue;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const yy = y + dy, xx = x + dx; if (yy < 0 || yy >= WY || xx < 0 || xx >= w) continue; const n = yy*w + xx; if (!mask[n]) mask[n] = 2; } }
+  for (let y = 0; y < WY; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (!mask[q]) continue; const i = q*4, p = wall(x, y);
+    const a = mask[q] === 1 ? 0 : Math.min(1, cd(i)/430);   // edge pixels: how much outline ink is mixed in
+    if (mask[q] === 2 && (d[i] + d[i + 1] + d[i + 2])/3 > 232 && cd(i) > 60) continue;   // a light neighbour that isn't plaster: leave it
+    for (let j = 0; j < 3; j++) d[i + j] = p[j]*(1 - a) + [93, 70, 58][j]*a; }
+  // 2) cupboards and oven: recolour by hue with a soft weight, so anti-aliased edges blend instead of keeping a coloured fringe
+  const sm = (a, b, v) => Math.max(0, Math.min(1, (v - a)/(b - a)));
+  for (let y = WY - 40; y < h; y++) for (let x = 0; x < w; x++) { const q = y*w + x; if (y < WY && mask[q]) continue;
+    const i = q*4, r = d[i]/255, gg = d[i + 1]/255, b = d[i + 2]/255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn)/2, dl = mx - mn; if (dl < .03 || L < .12) continue;
+    const S2 = dl/(1 - Math.abs(2*L - 1)); let Hh = mx === r ? 60*(((gg - b)/dl) % 6) : mx === gg ? 60*((b - r)/dl + 2) : 60*((r - gg)/dl + 4); if (Hh < 0) Hh += 360;
+    const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    const wPink = sm(.12, .3, S2)*(1 - sm(10, 17, hd(Hh, 8))), wGreen = sm(.06, .18, S2)*(1 - sm(42, 56, hd(Hh, 112)));
+    const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
+    let o = null, k = 0;
+    if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
+    else if (wPink > 0) { o = hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885); k = wPink; }                      // pink → hinoki wood
+    else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
+    if (o) for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); }
   g.putImageData(im, 0, 0); return themeKitchen.c = c;
 }
 const KS = 640/1672, COUNTER_TOP = 222;   // scene y where the counter's back edge starts
