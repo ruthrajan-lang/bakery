@@ -113,6 +113,7 @@ button.check:hover{border-color:#4c9a3c;background:#eef8ea}button.check:hover::a
 #case{position:fixed;inset:0;z-index:20;background:#fbf3e8;color:#5d5049;overflow:auto;padding:calc(22px + env(safe-area-inset-top)) max(18px, calc(50vw - 520px)) 30px;font-family:Nunito,system-ui}
 #case .close{right:max(14px, calc(50vw - 520px))}
 #case[hidden]{display:none}
+#decoBar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:8px;align-items:center;background:#fffaf2;color:#5d5049;border:2px solid #5d5049;border-radius:999px;padding:6px 8px 6px 16px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-weight:700;white-space:nowrap}#decoBar[hidden]{display:none}body.decorating canvas{touch-action:none;cursor:grab}
 #case h2{margin:0 0 4px;font-size:24px}#case .sub{color:#8a7768;margin:0 0 14px}
 #case .close{z-index:3;position:fixed;top:calc(12px + env(safe-area-inset-top));right:14px;background:#fffaf2;color:#5d5049;border-color:#5d5049}
 #case .shelf{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;min-height:64px;padding:10px 12px 6px;border-bottom:8px solid #d9a066;border-radius:6px;background:#fff6ea;margin-bottom:18px}
@@ -1283,7 +1284,7 @@ function draw(now, eff) {
     ctx.fillStyle = `rgba(235,45,55,${.34*k})`; fillView();
     if (B.bubble) drawBubble(B.bubble, B.x + 66, B.y0 - 70);
   }
-  drawDecor(now, false);
+  drawDecor(now, false); drawDecoGuides();
   drawOrders(now);
   drawTask();
   drawSign();
@@ -1316,6 +1317,7 @@ function drawTask() {
   ctx.fillStyle = CINK; ctx.textAlign = 'center'; ctx.fillText(text, W/2, y + 20); ctx.restore(); ctx.textAlign = 'start';
 }
 cv.addEventListener('click', e => {
+  if (DECO.on) return;   // decorating: taps move things instead
   if (CEL) { collect(); return; }   // tap to collect the reward
   if (shopClosed && breakTap(e)) return;
   { const [qx, qy] = toScene(e);
@@ -1359,6 +1361,7 @@ function openCase(tab) {
   el.hidden = false;
 }
 $('case').addEventListener('click', e => { if (e.target.id === 'caseClose') $('case').hidden = true; const t = e.target.closest('[data-tab]'); if (t) openCase(t.dataset.tab);
+  if (e.target.closest('#decoBtn')) { decoStart(); return; }
   const st = e.target.closest('[data-stab]'); if (st) { shopTab = st.dataset.stab; openCase('shop'); } });
 // ---- earnings ----
 const dayKey = t => new Date(t).toDateString();
@@ -2087,7 +2090,7 @@ function levelProgress() { const l = level(), h = (S.life || 0)/3600; if (l >= L
 // ---- shop ----
 const SHOP = {
   decor: [
-    {id:'rack', name:'Utensil rack', art:'decor/utensil_rack', cost:20, at:[86, 134, 150]}, {id:'shelves', name:'Plant shelves', art:'decor/plant_shelves', cost:55, at:[554, 159, 164]},
+    {id:'rack', name:'Utensil rack', art:'decor/utensil_rack', cost:20, at:[58, 124, 112]}, {id:'shelves', name:'Plant shelves', art:'decor/plant_shelves', cost:55, at:[554, 159, 164]},
     {id:'flourjar', name:'Flour jar & rolling pin', art:'decor/flour_jar', cost:20, at:[50, 245, 84]},
     {id:'cwindow', name:'Window curtains', desc:'Pink curtains for the window', art:'decor/curtained_window', cost:60, at:[222, 188, 70], curtains:true}, {id:'books', name:'Cookbook shelf', art:'decor/cookbook_shelf', cost:35, at:[212, 116, 76]},
     {id:'clock', name:'Wall clock', art:'decor/wall_clock', cost:25, at:[420, 112, 44]}, {id:'picture', name:'Cake painting', art:'decor/framed_cake_picture', cost:40, at:[420, 186, 50]},
@@ -2133,17 +2136,38 @@ function drawCurtains() {   // curtains, a rod and a scalloped valance on the cl
   shape('#f7c1cc', () => { ctx.moveTo(x - 16, top - 2); ctx.lineTo(x + w + 16, top - 2); const n = 7, sw = (w + 32)/n; ctx.lineTo(x + w + 16, top + 10);
     for (let i = n - 1; i >= 0; i--) { const cx = x - 16 + sw*(i + .5); ctx.quadraticCurveTo(cx + sw*.5, top + 10, cx, top + 17); ctx.quadraticCurveTo(cx - sw*.5, top + 10, x - 16 + sw*i, top + 10); } ctx.closePath(); }, ink, 2);
 }
+const posOf = it => { const p = SHOP.decor.includes(it) && (S.decorPos || {})[it.id]; return p ? [p[0], p[1], it.at[2]] : it.at; };   // where you've put it (decorating mode) or its default spot
+const onWall = it => it.at && posOf(it)[1] < COUNTER_TOP;
+function decorBox(it) { const [x, y, w] = posOf(it), im = it.art && art(it.art), h = ok(im) ? w*im.naturalHeight/im.naturalWidth : w; return {x: x - w/2, y: y - h, w, h}; }
 function drawDecor(now, wall) {   // wall=true: things on the wall (drawn behind Bingsu); otherwise counter and floor things, in front
-  const items = [...SHOP.decor, ...Object.values(GIFTS)].filter(it => equipped(it.id) && (it.curtains ? wall : wall ? it.at && it.at[1] < COUNTER_TOP : !(it.at && it.at[1] < COUNTER_TOP) || !SHOP.decor.includes(it)));
-  if (wall) { items.sort((a, b) => !!b.curtains - !!a.curtains); for (const it of items) { if (it.curtains) { drawCurtains(); continue; } const im = it.art && art(it.art); if (ok(im)) { const [x, y, w] = it.at, h = w*im.naturalHeight/im.naturalWidth; ctx.drawImage(im, x - w/2, y - h, w, h); } } return; }
-  items.sort((a, b) => (a.id === 'rug' ? -1 : 0) - (b.id === 'rug' ? -1 : 0));
+  const items = [...SHOP.decor, ...Object.values(GIFTS)].filter(it => equipped(it.id) && (it.curtains ? wall : !SHOP.decor.includes(it) ? !wall : wall === onWall(it)));
+  items.sort((a, b) => !!b.curtains - !!a.curtains || (DECO.id === a.id) - (DECO.id === b.id));   // curtains at the back, the thing you're dragging on top
   for (const it of items) {
+    if (it.curtains) { drawCurtains(); continue; }
     const im = it.art && art(it.art);
-    if (ok(im)) { const [x, y, w] = it.at, h = w*im.naturalHeight/im.naturalWidth; ctx.drawImage(im, x - w/2, y - h, w, h); continue; }
-    if (it.icon && !GIFT_ART[it.id]) { ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText(it.icon, it.at[0], it.at[1]); ctx.textAlign = 'start'; }
+    if (ok(im)) { const b = decorBox(it); ctx.drawImage(im, b.x, b.y, b.w, b.h); continue; }
+    if (!wall && it.icon && !GIFT_ART[it.id]) { ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText(it.icon, it.at[0], it.at[1]); ctx.textAlign = 'start'; }
   }
-  drawGifts(now);
+  if (!wall) drawGifts(now);
 }
+// ---- decorating mode: drag your decorations around the kitchen ----
+var DECO = {on: false, id: null, dx: 0, dy: 0};
+const movable = () => SHOP.decor.filter(it => equipped(it.id) && it.art && !it.curtains);
+function decoStart() { closePanels(); $('case').hidden = true; DECO.on = true; document.body.classList.add('decorating'); let bar = $('decoBar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'decoBar'; bar.innerHTML = '<span>Drag decorations to move them</span><button id="decoReset">Reset</button><button id="decoDone" class="primary">Done</button>'; document.body.appendChild(bar);
+    bar.onclick = e => { if (e.target.id === 'decoDone') decoEnd(); if (e.target.id === 'decoReset' && confirm('Put every decoration back in its usual spot?')) { S.decorPos = {}; save(); } }; }
+  bar.hidden = false; }
+function decoEnd() { DECO.on = false; document.body.classList.remove('decorating'); DECO.id = null; $('decoBar').hidden = true; save(); }
+function drawDecoGuides() {   // dashed outlines so you can see what's movable
+  if (!DECO.on) return; ctx.save(); ctx.setLineDash([5, 4]); ctx.lineWidth = 1.5;
+  for (const it of movable()) { const b = decorBox(it); ctx.strokeStyle = DECO.id === it.id ? '#e0533f' : 'rgba(93,80,73,.55)'; ctx.strokeRect(b.x - 2, b.y - 2, b.w + 4, b.h + 4); }
+  ctx.restore(); }
+cv.addEventListener('pointerdown', e => { if (!DECO.on) return; const [x, y] = toScene(e);
+  const hit = movable().reverse().find(it => { const b = decorBox(it); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }); if (!hit) return;
+  const [px, py] = posOf(hit); DECO.id = hit.id; DECO.dx = px - x; DECO.dy = py - y; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+cv.addEventListener('pointermove', e => { if (!DECO.on || !DECO.id) return; const [x, y] = toScene(e);
+  (S.decorPos = S.decorPos || {})[DECO.id] = [Math.round(Math.max(CAM.x0 + 10, Math.min(CAM.x0 + CAM.vw - 10, x + DECO.dx))), Math.round(Math.max(30, Math.min(CAM.y0 + CAM.vh, y + DECO.dy)))]; });
+cv.addEventListener('pointerup', () => { if (DECO.id) { DECO.id = null; save(); } });
 // friends' gifts, drawn in the kitchen's style on a little shelf of their own (balloon tied to it, umbrella in a stand)
 const GIFT_ART = {honey: 1, shroom: 1, yarn: 1, carrot: 1, balloon: 1, umbrella: 1};
 function drawGifts(now) {
@@ -2293,7 +2317,7 @@ function shopAll() {
     <b>Floor</b> <small class="sub">free · for the ${THEMES[theme()].name || theme()} kitchen · shows on taller screens</small><div class="shopg">${Object.entries(FLOORS).map(([k, v]) => { const on = floorOf() === k;
       return `<div class="shopc own"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${v.sw};background-size:12px 12px;border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><button data-floorpick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button></div>`; }).join('')}</div>
     <!--S:upgrades--><b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
-    <!--S:decor--><b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
+    <!--S:decor--><button id="decoBtn" class="primary" style="margin:4px 0 10px"><i class="ph-duotone ph-arrows-out-cardinal"></i> Arrange decorations</button><b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
     <!--S:outfits--><b>For Bingsu</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
     <!--S:kitchen--><b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><small>Kitchen colour</small>
