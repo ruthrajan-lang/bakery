@@ -797,7 +797,7 @@ function themeKitchen() {
   const hsl2rgb = (H2, S2, L2) => { const a = S2*Math.min(L2, 1 - L2), f = n => { const k = (n + H2/30) % 12; return 255*(L2 - a*Math.max(-1, Math.min(k - 3, 9 - k, 1))); }; return [f(0), f(8), f(4)]; };
   const wall = (x, y) => {   // plaster above a wooden rail, shoji paper and lattice below it
     if (y >= 8*ky && y < 14*ky) return [205, 166, 124];   // a ceiling beam (kept off the top rows, which colour the wall above on tall screens)
-    if (y < beam) return [247, 236, 218];
+    if (y < beam) return [228, 204, 170];   // warm clay plaster, darker than the shoji paper so it stands out
     if (y < beam + 6*ky) return [200, 160, 118];
     const lx = x % (34*ky), ly = (y - beam) % (24*ky);
     return lx < 2.2*ky || ly < 2.2*ky ? [214, 181, 140] : [253, 248, 238]; };
@@ -836,7 +836,7 @@ function themeKitchen() {
     const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
     let o = null, k = 0;
     if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
-    else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(342, .62*Math.min(1, S2/.6), L*.76) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → cerise
+    else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → wood like the knobs
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
   // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
