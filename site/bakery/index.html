@@ -221,7 +221,7 @@ body.phone #gear{width:44px;height:44px;padding:0;border-radius:50%;font-size:20
 #src{margin:0 0 8px;font-size:12px}
 .phone-only{display:none!important}body.phone .phone-only,body.phonefull .phone-only{display:flex!important}
 #sim .chips button{font-size:13px}
-body.phonefull .stage,body.phonefull .chip-state,body.phonefull #breakBar,body.phonefull #invBar,body.phonefull #bakeryBtn,body.phonefull #menuBtn{display:none!important}body.phonefull .layout{padding-top:12px}
+body.phonefull .stage,body.phonefull .chip-state,body.phonefull #breakBar,body.phonefull #invBar,body.phonefull #bakeryBtn,body.phonefull #shopTop,body.phonefull #menuBtn{display:none!important}body.phonefull .layout{padding-top:12px}
 /* ---- onboarding ---- */
 #onb .dots{display:flex;gap:6px;margin:0 0 14px}#onb .dots i{width:26px;height:5px;border-radius:3px;background:var(--line)}#onb .dots i.on{background:var(--accent)}
 #onb h2{margin:0 0 6px}#onb .lead{color:var(--muted);margin:0 0 14px;white-space:normal}#onb ul{margin:0 0 16px;padding-left:20px;line-height:1.7}
@@ -257,7 +257,7 @@ body.night #case .chart span{color:#efe4d8}body.night #case .masthead{border-col
     <div class="kpi"><small>Day streak</small><b id="dayStreak">0 days</b><em id="daysOff"></em></div>
     <div class="kpi lvl"><small id="lvlName">Lv 1</small><i><u id="lvlBar"></u></i><em><span id="rep">★ 3.0</span> rating</em></div>
   </div>
-  <div class="who"><span class="chip-state"><i></i><b id="state">…</b></span><button id="acctTop" class="hudbtn"><i class="ph-duotone ph-user"></i> Log in</button><button id="bakeryBtn" class="hudbtn"><i class="ph-duotone ph-storefront"></i> Bakery</button><button id="menuBtn" class="hudbtn primary"><i class="ph-duotone ph-list"></i> Menu</button></div>
+  <div class="who"><span class="chip-state"><i></i><b id="state">…</b></span><button id="acctTop" class="hudbtn"><i class="ph-duotone ph-user"></i> Log in</button><button id="shopTop" class="hudbtn"><i class="ph-duotone ph-shopping-bag"></i> Shop</button><button id="bakeryBtn" class="hudbtn"><i class="ph-duotone ph-storefront"></i> Bakery</button><button id="menuBtn" class="hudbtn primary"><i class="ph-duotone ph-list"></i> Menu</button></div>
 </header>
 <main class="layout">
   <section class="stage">
@@ -278,11 +278,11 @@ body.night #case .chart span{color:#efe4d8}body.night #case .masthead{border-col
   <div id="acct" class="panel" hidden></div><div id="goal" class="panel" hidden></div><div id="hours" class="panel" hidden></div><div id="connect" class="panel" hidden></div><div id="todo" class="panel" hidden></div><div id="dist" class="panel" hidden></div>
   <div id="menu" class="panel" hidden><h2>Menu</h2>
     <h3>Your bakery</h3><div class="tiles">
-      <button data-case="case"><i class="ph-duotone ph-storefront"></i>Display case<small>today’s bakes</small></button><button data-case="shop"><i class="ph-duotone ph-shopping-bag"></i>Shop<small>decor, outfits, kitchens</small></button>
+      <button data-case="shop"><i class="ph-duotone ph-shopping-bag"></i>Shop<small>outfits, decor, kitchens</small></button><button data-case="case"><i class="ph-duotone ph-storefront"></i>Display case<small>today’s bakes</small></button>
       <button data-case="rew"><i class="ph-duotone ph-trophy"></i>Rewards<small>badges &amp; friends</small></button><button data-case="earn"><i class="ph-duotone ph-coins"></i>Earnings</button><button data-case="stories"><i class="ph-duotone ph-book-open"></i>Stories<small>friends’ tales</small></button><button data-case="music"><i class="ph-duotone ph-music-notes"></i>Music<small>pieces you’ve unlocked</small></button><button data-case="news"><i class="ph-duotone ph-newspaper"></i>Weekly paper</button></div>
     <h3>Focus</h3><p id="src" class="muted"></p><div class="tiles">
       <button class="phone-only" id="tasksBtn"><i class="ph-duotone ph-note-pencil"></i>Tasks<small>working on &amp; up next</small></button>
-      <button id="goalBtn"><i class="ph-duotone ph-target"></i>Daily goal</button><button id="hoursBtn"><i class="ph-duotone ph-clock"></i>Hours &amp; breaks</button><button id="closeBtn2"><i class="ph-duotone ph-coffee"></i>Take a break</button>
+      <button id="goalBtn"><i class="ph-duotone ph-target"></i>Daily goal</button><button id="hoursBtn"><i class="ph-duotone ph-clock"></i>Hours &amp; breaks</button>
       <button id="connectBtn"><i class="ph-duotone ph-desktop"></i>Connect devices</button><button id="distBtn"><i class="ph-duotone ph-prohibit"></i>Distracting sites</button></div>
     <h3>Settings</h3><div class="tiles">
       <button id="sound"><i class="ph-duotone ph-speaker-slash"></i><span>Sound off</span></button><button id="musicBtn"><i class="ph-duotone ph-music-notes"></i><span>Music off</span></button>
@@ -295,7 +295,7 @@ body.night #case .chart span{color:#efe4d8}body.night #case .masthead{border-col
     <h3 class="lbl">Make it happen</h3><div class="chips"><button data-sim="cust">🔔 Customer arrives</button><button data-sim="rare">✨ Rare visitor</button><button data-sim="back">😮‍💨 Back from a distraction</button><button data-sim="invite">☕ Break invite</button><button data-sim="endbreak">⏰ Break ends</button><button data-sim="goal">🎯 Daily goal reached</button><button data-sim="fin">✨ Finish this bake</button></div>
     <h3 class="lbl">Start over</h3><button id="reset">Reset bakery</button></div>
 </div></div>
-<div id="case" hidden></div><button id="update" hidden>✨ New version, tap to update</button><div id="pill"></div><div id="dock"></div><button id="acctDock" title="Log in"><i class="ph-duotone ph-user"></i></button><button id="caseBtn" title="Display case"><i class="ph-duotone ph-storefront"></i></button><div id="invBar" hidden><span id="invTxt"></span><button data-i="yes" class="primary"><i class="ph-duotone ph-coffee"></i> Take a break</button><button data-i="no">Not now</button></div><div id="breakBar" hidden><button data-b="pet"><i class="ph-duotone ph-paw-print"></i> Pet Bingsu</button><button data-b="story"><i class="ph-duotone ph-book-open"></i> Story</button><button data-b="open" class="primary"><i class="ph-duotone ph-door-open"></i> Open bakery</button></div><button id="closeBtn" title="Take a break"><i class="ph-duotone ph-coffee"></i></button><button id="gear" title="Menu"><i class="ph-duotone ph-list"></i></button><button id="install" hidden>📲 Install app</button>
+<div id="case" hidden></div><button id="update" hidden>✨ New version, tap to update</button><div id="pill"></div><div id="dock"></div><button id="acctDock" title="Log in"><i class="ph-duotone ph-user"></i></button><button id="shopDock" title="Shop"><i class="ph-duotone ph-shopping-bag"></i></button><button id="caseBtn" title="Bakery: display case, earnings, rewards"><i class="ph-duotone ph-storefront"></i></button><div id="invBar" hidden><span id="invTxt"></span><button data-i="yes" class="primary"><i class="ph-duotone ph-coffee"></i> Take a break</button><button data-i="no">Not now</button></div><div id="breakBar" hidden><button data-b="pet"><i class="ph-duotone ph-paw-print"></i> Pet Bingsu</button><button data-b="story"><i class="ph-duotone ph-book-open"></i> Story</button><button data-b="open" class="primary"><i class="ph-duotone ph-door-open"></i> Open bakery</button></div><button id="gear" title="Menu"><i class="ph-duotone ph-list"></i></button><button id="install" hidden>📲 Install app</button>
 <div id="phoneBar"><i id="grab"></i><div id="phoneTask"></div><button id="phoneDone" hidden>✓ Mark as done</button><div id="phoneNext"></div><div id="phoneProg"><i></i></div><div id="phoneSub"></div></div>
 <script src="music.js"></script><script src="critters/critter-art.js"></script><script src="critters/critters.js"></script>
 <script>
@@ -952,9 +952,10 @@ function nightKitchen() {
   g.putImageData(im, 0, 0); nightKitchen.k = key; return nightKitchen.c = c;
 }
 const STARS = Array.from({length: 16}, () => [Math.random(), Math.random(), Math.random()*6]);
+const WIN = {x: 478, y: 26, w: 144, h: 150};   // the classic kitchen's window (day and night)
 function drawNightWall(now) {
   // moonlight spilling down the wall from the window
-  const wx = 508, wy = 46, ww = 104, wh = 112;
+  const {x: wx, y: wy, w: ww, h: wh} = WIN;
   let g = ctx.createLinearGradient(0, wy + wh, 0, COUNTER_TOP); g.addColorStop(0, 'rgba(150,170,255,.16)'); g.addColorStop(1, 'rgba(150,170,255,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx + ww, wy + wh); ctx.lineTo(wx + ww - 30, COUNTER_TOP); ctx.lineTo(wx - 40, COUNTER_TOP); ctx.fill();
   if (theme() === 'japan') { drawJapanWindow(now, true); return; }
@@ -964,7 +965,7 @@ function drawNightWall(now) {
   for (const [sx, sy, ph] of STARS) { ctx.globalAlpha = .45 + .55*Math.abs(Math.sin(now/900 + ph)); ctx.fillStyle = '#fff6d8'; ctx.fillRect(wx + 4 + sx*(ww - 8), wy + 4 + sy*(wh*.7), 1.6, 1.6); }
   ctx.globalAlpha = 1;
   const mx = wx + ww*.68, my = wy + wh*.32; g = ctx.createRadialGradient(mx, my, 6, mx, my, 40); g.addColorStop(0, 'rgba(255,240,200,.45)'); g.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
-  ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(mx, my, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#28305e'; ctx.beginPath(); ctx.arc(mx + 6, my - 4, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff3cf'; ctx.beginPath(); ctx.arc(mx, my, 17, 0, 7); ctx.fill(); ctx.fillStyle = '#28305e'; ctx.beginPath(); ctx.arc(mx + 8, my - 5, 14, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.ellipse(wx + 30, wy + wh*.78, 34, 9, 0, 0, 7); ctx.fill();
   ctx.restore();
   shape(null, rr(wx, wy, ww, wh, 10), CINK, 4); line([[wx + ww/2, wy], [wx + ww/2, wy + wh]], CINK, 3); line([[wx, wy + wh*.5], [wx + ww, wy + wh*.5]], CINK, 3);
@@ -1336,10 +1337,11 @@ cv.addEventListener('click', e => {
 const stars = q => q > .85 ? '★★★' : q > .5 ? '★★☆' : '★☆☆';
 let caseTab = 'case';
 function openCase(tab) {
+  topUp();
   if (typeof tab === 'string') caseTab = tab;
-  const el = $('case'), tabs = `<div class="tabs">${[['case', '<i class="ph-duotone ph-storefront"></i> Display case'], ['shop', '<i class="ph-duotone ph-shopping-bag"></i> Shop'], ['earn', '<i class="ph-duotone ph-coins"></i> Earnings'], ['rew', '<i class="ph-duotone ph-trophy"></i> Rewards'], ['stories', '<i class="ph-duotone ph-book-open"></i> Stories'], ['music', '<i class="ph-duotone ph-music-notes"></i> Music'], ['news', '<i class="ph-duotone ph-newspaper"></i> Weekly']].map(([k, l]) => `<button data-tab="${k}" class="${caseTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const el = $('case'), tabs = `<div class="tabs">${[['case', '<i class="ph-duotone ph-storefront"></i> Display case'], ['earn', '<i class="ph-duotone ph-coins"></i> Earnings'], ['rew', '<i class="ph-duotone ph-trophy"></i> Rewards'], ['stories', '<i class="ph-duotone ph-book-open"></i> Stories'], ['music', '<i class="ph-duotone ph-music-notes"></i> Music'], ['news', '<i class="ph-duotone ph-newspaper"></i> Weekly']].map(([k, l]) => `<button data-tab="${k}" class="${caseTab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (caseTab === 'earn') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + earningsHTML(); el.hidden = false; return; }
-  if (caseTab === 'shop') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + shopHTML(); el.hidden = false; return; }
+  if (caseTab === 'shop') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + shopHTML(); el.hidden = false; return; }
   if (caseTab === 'news') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + newsHTML(); el.hidden = false; return; }
   if (caseTab === 'music') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + musicHTML(); el.hidden = false; return; }
   if (caseTab === 'stories') { el.innerHTML = '<button class="close" id="caseClose">✕ Close</button>' + tabs + storiesHTML(); el.hidden = false; return; }
@@ -1357,7 +1359,8 @@ function openCase(tab) {
     }).join('')}</div>`;
   el.hidden = false;
 }
-$('case').addEventListener('click', e => { if (e.target.id === 'caseClose') $('case').hidden = true; const t = e.target.closest('[data-tab]'); if (t) openCase(t.dataset.tab); });
+$('case').addEventListener('click', e => { if (e.target.id === 'caseClose') $('case').hidden = true; const t = e.target.closest('[data-tab]'); if (t) openCase(t.dataset.tab);
+  const st = e.target.closest('[data-stab]'); if (st) { shopTab = st.dataset.stab; openCase('shop'); } });
 // ---- earnings ----
 const dayKey = t => new Date(t).toDateString();
 function earningsHTML() {
@@ -1430,7 +1433,8 @@ function rewardsHTML() {
     <div class="rew">${R.map(([ic, n, d, v, goal]) => { const ok = v >= goal; return `<div class="${ok ? 'ok' : ''}"><span class="ic">${ic}</span><div><b>${n}</b><small>${d}</small><i><u style="width:${Math.min(100, v/goal*100)}%"></u></i></div><em>${ok ? '✓' : `${Math.min(v, goal)}/${goal}`}</em></div>`; }).join('')}</div>
     <b>Regulars</b><div class="list">${Object.entries(CUSTOMERS).map(([k, c]) => `<div><span>${c.name} <small>loves ${RECIPES[c.fav].name.toLowerCase()}</small></span><b class="stars">${'♥'.repeat(fr[k] || 0)}${'♡'.repeat(5 - (fr[k] || 0))}</b></div>`).join('')}</div>`;
 }
-$('caseBtn').onclick = $('bakeryBtn').onclick = () => openCase('case');
+$('caseBtn').onclick = $('bakeryBtn').onclick = () => openCase(caseTab === 'shop' ? 'case' : caseTab);
+$('shopDock').onclick = $('shopTop').onclick = () => openCase('shop');
 
 // ---------- UI ----------
 const fmt = s => { s = Math.floor(s); const h = s/3600|0, m = (s % 3600)/60|0; return h ? `${h}h ${m}m` : m ? `${m}m` : `${s}s`; };
@@ -1938,9 +1942,12 @@ async function pullSave(force) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullSave(); });
 setInterval(() => { if (!document.hidden && Date.now() - lastInteract > 60e3) pullSave(); }, 30e3);
 renderAcctBtn();
+var UNLIMITED = false;   // the admin account never runs out of coins
+function topUp() { if (UNLIMITED && S.coins < 99999) { S.coins = 99999; save(); } }
+setInterval(topUp, 3000);
 // one-time gifts for the admin account (applied after the cloud save loads, so they're never overwritten)
 function giftOnce(id, coins, text) { S.gifts = S.gifts || {}; if (S.gifts[id]) return; S.gifts[id] = Date.now(); S.coins += coins; coinSound(); floats.push({x: W/2, y: 120, text, t: 0}); save(); pushSave(true); }
-if (AUTH) api('/api/me').then(async me => { adoptCode(me.code); await pullSave(); if (me.admin) giftOnce('coins300', 300, '🎁 +300 coins, a gift!'); }).catch(() => {});
+if (AUTH) api('/api/me').then(async me => { adoptCode(me.code); await pullSave(); if (me.admin) { UNLIMITED = true; topUp(); } }).catch(() => {});
 // ---- themes: a whole look for the bakery (decor drawn in code, menu names, a greeting and a song) ----
 const THEMES = {classic: {name: 'Classic bakery', desc: 'Cosy pastels and fairy lights', cost: 0, sw: '#f6c9c0'},
   japan: {name: 'Japan', desc: 'A noren curtain, paper lanterns, cherry blossom and a view of Mt Fuji', cost: 80, sw: '#e9a3b4',
@@ -2013,13 +2020,13 @@ function drawPetals(now) {   // a few petals drifting down through the shop
     ctx.fillStyle = SAKURA; ctx.fill(); ctx.lineWidth = 1; ctx.strokeStyle = SAKURA_D; ctx.stroke(); ctx.restore(); }
 }
 function drawDayWindow(now) {   // classic kitchen by day: a window with sky, sun, drifting clouds and a little pot plant
-  const wx = 508, wy = 46, ww = 104, wh = 112;
+  const {x: wx, y: wy, w: ww, h: wh} = WIN;
   let g = ctx.createLinearGradient(0, wy + wh, 0, COUNTER_TOP); g.addColorStop(0, 'rgba(255,236,170,.22)'); g.addColorStop(1, 'rgba(255,236,170,0)');
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(wx, wy + wh); ctx.lineTo(wx + ww, wy + wh); ctx.lineTo(wx + ww - 30, COUNTER_TOP); ctx.lineTo(wx - 40, COUNTER_TOP); ctx.fill();   // sunlight on the wall
   ctx.save(); ctx.beginPath(); ctx.roundRect(wx, wy, ww, wh, 10); ctx.clip();
   g = ctx.createLinearGradient(0, wy, 0, wy + wh); g.addColorStop(0, '#9fd3f5'); g.addColorStop(1, '#dff1fb'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
   const sx = wx + ww*.3, sy = wy + wh*.28; g = ctx.createRadialGradient(sx, sy, 6, sx, sy, 36); g.addColorStop(0, 'rgba(255,244,190,.9)'); g.addColorStop(1, 'rgba(255,244,190,0)'); ctx.fillStyle = g; ctx.fillRect(wx, wy, ww, wh);
-  ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(sx, sy, 11, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffe48a'; ctx.beginPath(); ctx.arc(sx, sy, 15, 0, 7); ctx.fill();
   for (const [ox, oy, sc, sp] of [[0, .22, 1, 1], [70, .5, .8, .7], [130, .36, .65, .55]]) {   // clouds drift past
     const cx = wx - 30 + ((now/1000*6*sp + ox) % (ww + 60)), cy = wy + wh*oy;
     ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (const [a, b, r] of [[0, 0, 9], [10, -5, 11], [21, 0, 9], [10, 3, 9]]) { ctx.moveTo(cx + a*sc + r*sc, cy + b*sc); ctx.arc(cx + a*sc, cy + b*sc, r*sc, 0, 7); } ctx.fill(); }
@@ -2251,24 +2258,32 @@ $('goal').addEventListener('click', e => { if (e.target.dataset.custom) { e.targ
 $('goal').addEventListener('change', e => { if (e.target.id === 'goalCustom') { setCustomGoal(e.target.value); renderGoalPanel(); } });
 $('goalKpi').onclick = () => { openPanel('goal'); renderGoalPanel(); };
 // ---- shop tab ----
-function shopHTML() {
+let shopTab = 'outfits';
+function shopHTML() {   // the shop on its own, with tabs for each kind of thing
+  const all = shopAll(), head = all.slice(0, all.indexOf('<!--S:')), parts = {};
+  all.split('<!--S:').slice(1).forEach(p => { const i = p.indexOf('-->'), k = p.slice(0, i); parts[k] = (parts[k] || '') + p.slice(i + 3); });
+  const T = [['outfits', 'ph-t-shirt', 'Outfits'], ['decor', 'ph-plant', 'Decorations'], ['kitchen', 'ph-paint-roller', 'Kitchen'], ['upgrades', 'ph-arrow-fat-up', 'Upgrades']];
+  if (!parts[shopTab]) shopTab = 'outfits';
+  return head + `<div class="tabs">${T.map(([k, ic, l]) => `<button data-stab="${k}" class="${shopTab === k ? 'on' : ''}"><i class="ph-duotone ${ic}"></i> ${l}</button>`).join('')}</div>` + parts[shopTab];
+}
+function shopAll() {
   const card = (it, kind) => { const own = owned(it.id), on = equipped(it.id);
-    return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b><small>${it.desc || ({decor:'Decoration', outfit:'For the cat'}[kind])}</small>
+    return `<div class="shopc ${own ? 'own' : ''}">${it.art ? `<img class="ic" src="art/${it.art}.png" alt="">` : `<span class="ic">${it.icon}</span>`}<b>${it.name}</b><small>${it.desc || ({decor:'Decoration', outfit:'For Bingsu'}[kind])}</small>
       ${own ? (kind === 'upgrade' ? '<em>✓ Installed</em>' : `<button data-equip="${it.id}" class="${on ? 'on' : ''}">${on ? '✓ Showing' : 'Show'}</button>`) : `<button data-buy="${it.id}" ${S.coins < it.cost ? 'disabled' : ''}>🪙 ${it.cost}</button>`}</div>`; };
   const gifts = Object.values(GIFTS).filter(g => owned(g.id));
   return `<h2>Shop</h2><p class="sub">🪙 ${S.coins} to spend · earn more by baking, serving customers and closing your daily ring</p>
-    <b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
+    <!--S:kitchen--><b>Themes</b><div class="shopg">${Object.entries(THEMES).map(([k, v]) => { const own = k === 'classic' || owned('theme_' + k), on = theme() === k;
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab;font-size:20px;color:#5d5049"><i class="ph-duotone ph-${k === 'japan' ? 'flower' : 'storefront'}"></i></span><b>${v.name}</b><small>${v.desc}</small>
         ${own ? `<button data-themepick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button>` : `<button data-buytheme="${k}" ${S.coins < v.cost ? 'disabled' : ''}>🪙 ${v.cost}</button>`}</div>`; }).join('')}</div>
     <b>Floor</b> <small class="sub">free · for the ${THEMES[theme()].name || theme()} kitchen · shows on taller screens</small><div class="shopg">${Object.entries(FLOORS).map(([k, v]) => { const on = floorOf() === k;
       return `<div class="shopc own"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:8px;background:${v.sw};background-size:12px 12px;border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><button data-floorpick="${k}" class="${on ? 'on' : ''}">${on ? '✓ Using' : 'Use'}</button></div>`; }).join('')}</div>
-    <b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
-    <b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
-    <b>For the cat</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
-    <b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
+    <!--S:upgrades--><b>Upgrades</b><div class="shopg">${SHOP.upgrade.map(it => card(it, 'upgrade')).join('')}</div>
+    <!--S:decor--><b>Decorations</b><div class="shopg">${SHOP.decor.map(it => card(it, 'decor')).join('')}</div>
+    <!--S:outfits--><b>For Bingsu</b><div class="shopg">${SHOP.outfit.map(it => card(it, 'outfit')).join('')}</div>
+    <!--S:kitchen--><b>Kitchen colours</b><div class="shopg">${Object.entries(SKINS).map(([k, v]) => { const own = k === 'classic' || owned('skin_' + k);
       return `<div class="shopc ${own ? 'own' : ''}"><span class="ic" style="display:inline-block;width:34px;height:34px;border-radius:50%;background:${v.sw};border:2px solid #fff;box-shadow:0 0 0 1px #dcc6ab"></span><b>${v.name}</b><small>Kitchen colour</small>
         ${own ? `<button data-skinpick="${k}" class="${(S.skin || 'classic') === k ? 'on' : ''}">${(S.skin || 'classic') === k ? '✓ Using' : 'Use'}</button>` : `<button data-buyskin="${k}" ${S.coins < 40 ? 'disabled' : ''}>🪙 40</button>`}</div>`; }).join('')}</div>
-    ${gifts.length ? `<b>Gifts from friends</b><div class="shopg">${gifts.map(g => `<div class="shopc own"><span class="ic">${g.icon}</span><b>${g.name}</b><small>Gift</small><button data-equip="${g.id}" class="${equipped(g.id) ? 'on' : ''}">${equipped(g.id) ? '✓ Showing' : 'Show'}</button></div>`).join('')}</div>` : ''}`;
+    ${gifts.length ? `<!--S:decor--><b>Gifts from friends</b><div class="shopg">${gifts.map(g => `<div class="shopc own"><span class="ic">${g.icon}</span><b>${g.name}</b><small>Gift</small><button data-equip="${g.id}" class="${equipped(g.id) ? 'on' : ''}">${equipped(g.id) ? '✓ Showing' : 'Show'}</button></div>`).join('')}</div>` : ''}`;
 }
 $('case').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -2377,7 +2392,6 @@ $('hours').addEventListener('click', e => {
 $('hours').addEventListener('change', e => { if (e.target.id === 'hStart') S.hours.start = +e.target.value; if (e.target.id === 'hEnd') S.hours.end = +e.target.value; save(); });
 function setClosedManual(v) { S.closedManual = v; openOverride = v ? 0 : Date.now() + 60*60e3; awaySince = 0; save(); shopClosed = v ? 'manual' : ''; applyWake(); }
 $('hoursBtn').onclick = () => { openPanel('hours'); renderHours(); };
-$('closeBtn').onclick = $('closeBtn2').onclick = () => { closePanels(); setClosedManual(true); };
 // the bakery is only open while its app is on screen: leaving it closes the shop, coming back reopens it
 let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
@@ -2441,7 +2455,7 @@ function bringIn(c) {
   VIS = {c, state:'enter', t:0, x:sceneView().x0 - 110, puppet:!(S.orders || []).some(o => o.c === c)};
 }
 // gather the phone's round buttons into one dock
-['acctDock', 'caseBtn', 'closeBtn', 'gear'].forEach(id => { const el = $(id); if (el) $('dock').appendChild(el); });
+['acctDock', 'shopDock', 'caseBtn', 'gear'].forEach(id => { const el = $(id); if (el) $('dock').appendChild(el); });
 $('phoneBar').insertBefore($('dock'), $('phoneTask'));   // the buttons live in the drawer: nothing floats over the bakery when it's closed
 
 // ---- little stories: Mango and Bingsu chat, one scene at a time ----
