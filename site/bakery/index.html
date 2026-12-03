@@ -819,13 +819,13 @@ function themeKitchen() {
   const hd = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
   const pinkW = (Hh, S2, L) => sm(.12, .3, S2)*(1 - sm(10, 17, hd(Hh, 8)))*sm(.32, .45, L);
   // the pink in the picture is both the counter's frame and its door fronts: the frame is the one big connected area, doors are the panels inside it
-  const y0 = WY - 40, lab = new Int32Array(w*(h - y0)).fill(-1), sizes = [], edge = [];
+  const y0 = WY - 40, lab = new Int32Array(w*(h - y0)).fill(-1), sizes = [], edge = [], left = [];
   for (let q0 = 0; q0 < lab.length; q0++) { if (lab[q0] >= 0) continue; const [H0, S0, L0] = hsl((q0 + y0*w)*4); if (pinkW(H0, S0, L0) < .6) { lab[q0] = -2; continue; }
     const id = sizes.length; let n = 0, touch = false, x0 = w, x1 = 0; const st2 = [q0]; lab[q0] = id;
     while (st2.length) { const q = st2.pop(), x = q % w; n++; if (x < 3 || x > w - 4) touch = true; if (x < x0) x0 = x; if (x > x1) x1 = x;
       for (const m of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w]) { if (m < 0 || m >= lab.length || lab[m] !== -1) continue; const [H1, S1, L1] = hsl((m + y0*w)*4);
         if (pinkW(H1, S1, L1) >= .6) { lab[m] = id; st2.push(m); } else lab[m] = -2; } }
-    sizes.push(n); edge.push(touch || (x1 - x0 < 30 && n > 600)); }   // edge pieces and thin side panels belong to the frame
+    sizes.push(n); left.push(x0); edge.push(touch || (x1 - x0 < 30 && n > 600)); }   // edge pieces and thin side panels belong to the frame
   for (let q = 0; q < lab.length; q++) if (lab[q] === -2) { const [H1, S1, L1] = hsl((q + y0*w)*4); if (pinkW(H1, S1, L1) < .6) lab[q] = -1; }   // only unmatched pixels stay unlabelled
   const frame = sizes.indexOf(Math.max(...sizes)), isFrame = v => v === frame || edge[v];
   const labAt = (x, y) => { for (let r2 = 0; r2 <= 3; r2++) for (let dy = -r2; dy <= r2; dy++) for (let dx = -r2; dx <= r2; dx++) { const xx = x + dx, yy = y + dy - y0; if (xx < 0 || xx >= w || yy < 0 || yy >= h - y0) continue; const v = lab[yy*w + xx]; if (v >= 0) return v; } return frame; };
@@ -836,7 +836,7 @@ function themeKitchen() {
     const wTop = y >= WY ? sm(.25, .4, S2)*sm(.65, .75, L)*(1 - sm(10, 18, hd(Hh, 38))) : 0;
     let o = null, k = 0;
     if (wGreen > wPink && wGreen > 0) { o = hsl2rgb(224, Math.max(.3, .38*Math.min(1, S2/.4)), L*.8); k = wGreen; }        // green → soft indigo
-    else if (wPink > 0) { o = isFrame(labAt(x, y)) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : hsl2rgb(342, .62*Math.min(1, S2/.6), L*.76); k = wPink; }   // frame → hinoki wood, door fronts → cerise
+    else if (wPink > 0) { const id = labAt(x, y); o = isFrame(id) ? hsl2rgb(30, .52*Math.min(1, S2/.6), L*.885) : left[id] > w*.74 ? hsl2rgb(342, .62*Math.min(1, S2/.6), L*.76) : hsl2rgb(350, .8*Math.min(1, S2/.6), Math.min(.95, L*1.01)); k = wPink; }   // frame → hinoki wood, door fronts → light strawberry milk, oven handle → cerise
     else if (wTop > 0) { o = hsl2rgb(34, .62, L - .05); k = wTop; }                                       // counter top → pale wood
     if (o) { kw[q] = k; for (let j = 0; j < 3; j++) d[i + j] = o[j]*k + d[i + j]*(1 - k); } }
   // 3) pale highlight lines just inside each outline weren't close enough in hue to be caught: give them their neighbour's new colour
